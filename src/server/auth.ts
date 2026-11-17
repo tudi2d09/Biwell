@@ -1,0 +1,59 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { getIronSession, type SessionOptions } from "iron-session";
+import { UserError } from "./errors";
+
+export const SESSION_COOKIE = "kasir_session";
+
+type SessionData = { userId?: number; username?: string };
+
+function sessionOptions(): SessionOptions {
+  const secret = process.env.SESSION_SECRET ?? "";
+  if (secret.length < 32) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("SESSION_SECRET wajib diisi minimal 32 karakter");
+    }
+    return { ...base, password: "dev-only-secret-kasir-yanbenjo-please-change" };
+  }
+  return { ...base, password: secret };
+}
+
+const base = {
+  cookieName: SESSION_COOKIE,
+  ttl: 12 * 60 * 60,
+  cookieOptions: {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  },
+};
+
+export async function getSession() {
+  return getIronSession<SessionData>(await cookies(), sessionOptions());
+}
+
+/** Wajib dipanggil di setiap halaman, server action, dan route warung. */
+export async function requireAdmin(): Promise<{ userId: number; username: string }> {
+  const session = await getSession();
+  if (!session.userId || !session.username) throw new UserError("Silakan login");
+  return { userId: session.userId, username: session.username };
+}
+
+/** Untuk halaman: kembalikan null bila belum login (halaman lalu redirect). */
+export async function currentAdmin(): Promise<{ userId: number; username: string } | null> {
+  const session = await getSession();
+  return session.userId && session.username ? { userId: session.userId, username: session.username } : null;
+}
+
+export async function startSession(user: { id: number; username: string }) {
+  const session = await getSession();
+  session.userId = user.id;
+  session.username = user.username;
+  await session.save();
+}
+
+export async function endSession() {
+  const session = await getSession();
+  session.destroy();
+}
