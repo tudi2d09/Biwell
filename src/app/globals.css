@@ -1,26 +1,40 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Palet warung YANBENJO: daun pisang, kunyit, sambal, nasi. */
+@theme {
+  --color-daun: #1f6b3a;
+  --color-daun-tua: #164d2a;
+  --color-daun-muda: #e4efe6;
+  --color-kunyit: #f2b705;
+  --color-kunyit-muda: #fdf3cf;
+  --color-sambal: #c8281e;
+  --color-sambal-muda: #fbe6e4;
+  --color-nasi: #f7f8f5;
+  --color-tinta: #1a1d1a;
+  --color-abu: #5f665f;
+  --color-garis: #dde2dc;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-nasi);
+  color: var(--color-tinta);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-kunyit);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

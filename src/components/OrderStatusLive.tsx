@@ -1,0 +1,96 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { PublicOrder } from "@/server/orders";
+import { formatRupiah } from "@/lib/money";
+import { clearCart } from "./OrderForm";
+
+const STATUS: Record<PublicOrder["status"], { label: string; tone: string }> = {
+  MENUNGGU_BAYAR: { label: "Menunggu bayar", tone: "bg-white text-tinta" },
+  LUNAS: { label: "Lunas, pesanan sedang disiapkan", tone: "bg-daun text-white" },
+  SELESAI: { label: "Selesai, selamat menikmati", tone: "bg-daun-tua text-white" },
+  BATAL: { label: "Dibatalkan", tone: "bg-sambal text-white" },
+};
+
+export function OrderStatusLive({ token, initial }: { token: string; initial: PublicOrder }) {
+  const [order, setOrder] = useState(initial);
+
+  useEffect(() => clearCart("pembeli"), []);
+
+  useEffect(() => {
+    if (order.status === "SELESAI" || order.status === "BATAL") return;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/pesanan/${token}`, { cache: "no-store" });
+        if (res.ok) setOrder(await res.json());
+      } catch {
+        /* koneksi putus sebentar: coba lagi di putaran berikutnya */
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [token, order.status]);
+
+  const status = STATUS[order.status];
+  const waiting = order.status === "MENUNGGU_BAYAR";
+
+  return (
+    <div className="px-4 pt-6 pb-12">
+      <div className="relative rounded-3xl bg-kunyit px-6 pt-6 pb-8 text-tinta shadow-[0_2px_0_#c99600]">
+        <p className="font-semibold">Nomor pesanan</p>
+        <p className="text-7xl font-extrabold leading-none tracking-tight tabular-nums">{order.number}</p>
+        <p className="mt-3 text-lg font-semibold">{order.customerName}</p>
+        <p>{order.serviceType === "DINE_IN" ? "Makan di tempat" : "Dibungkus"}</p>
+        <div
+          aria-hidden
+          className="absolute inset-x-6 -bottom-[5px] h-[10px] bg-[radial-gradient(circle,var(--color-nasi)_4px,transparent_5px)] bg-[length:16px_10px]"
+        />
+      </div>
+
+      <p aria-live="polite" className={`mt-6 rounded-2xl border-2 border-garis px-4 py-3 text-lg font-bold ${status.tone}`}>
+        {status.label}
+      </p>
+
+      {waiting && order.paymentMethod === "CASH" && (
+        <p className="mt-3 text-lg">
+          Silakan bayar <strong className="tabular-nums">{formatRupiah(order.total)}</strong> di kasir dengan menyebut nomor pesanan{" "}
+          <strong>{order.number}</strong>.
+        </p>
+      )}
+      {waiting && order.paymentMethod === "QRIS" && (
+        <div className="mt-3">
+          <p className="text-lg">
+            Scan QRIS di bawah ini atau di kasir, bayar <strong className="tabular-nums">{formatRupiah(order.total)}</strong>, lalu tunjukkan bukti bayar ke kasir.
+          </p>
+          {order.qrisImageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={order.qrisImageUrl} alt="QRIS warung" className="mt-4 mx-auto w-full max-w-xs rounded-2xl border border-garis bg-white p-3" />
+          )}
+        </div>
+      )}
+
+      <section className="mt-6 rounded-2xl bg-white border border-garis">
+        <h2 className="px-4 pt-3 font-bold">Rincian</h2>
+        <ul className="divide-y divide-garis">
+          {order.items.map((i) => (
+            <li key={i.name} className="flex justify-between gap-3 px-4 py-2">
+              <span>
+                {i.quantity} × {i.name}
+              </span>
+              <span className="tabular-nums">{formatRupiah(i.quantity * i.unitPrice)}</span>
+            </li>
+          ))}
+          <li className="flex justify-between px-4 py-3 font-extrabold">
+            <span>Total ({order.paymentMethod === "CASH" ? "Cash" : "QRIS"})</span>
+            <span className="tabular-nums">{formatRupiah(order.total)}</span>
+          </li>
+        </ul>
+        {order.note && <p className="border-t border-garis px-4 py-3 text-abu">Catatan: {order.note}</p>}
+      </section>
+
+      <Link href="/" className="mt-8 block rounded-2xl border-2 border-daun py-4 text-center text-lg font-bold text-daun active:bg-daun-muda">
+        Kembali ke beranda
+      </Link>
+    </div>
+  );
+}
