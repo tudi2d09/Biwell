@@ -58,8 +58,14 @@ export async function createIngredient(db: Db, input: IngredientInput): Promise<
 }
 
 export async function updateIngredient(db: Db, id: number, input: Omit<IngredientInput, "stock">): Promise<void> {
-  await getOrThrow(db, id);
+  const current = await getOrThrow(db, id);
   const name = await validate(db, input, id);
+  if (input.unit !== current.unit) {
+    const used = await menusUsing(db, id);
+    if (used.length > 0) {
+      throw new UserError(`Satuan tidak bisa diganti karena bahan dipakai di menu: ${used.join(", ")}`);
+    }
+  }
   await db
     .update(ingredients)
     .set({
@@ -88,16 +94,21 @@ export async function adjustIngredientStock(db: Db, id: number, newStock: number
   await db.update(ingredients).set({ stock: newStock, updatedAt: new Date() }).where(eq(ingredients.id, id));
 }
 
-export async function deleteIngredient(db: Db, id: number): Promise<void> {
-  await getOrThrow(db, id);
-  const used = await db
+async function menusUsing(db: Db, ingredientId: number): Promise<string[]> {
+  const rows = await db
     .select({ name: menus.name })
     .from(menuIngredients)
     .innerJoin(menus, eq(menus.id, menuIngredients.menuId))
-    .where(eq(menuIngredients.ingredientId, id))
+    .where(eq(menuIngredients.ingredientId, ingredientId))
     .orderBy(asc(menus.name));
+  return rows.map((r) => r.name);
+}
+
+export async function deleteIngredient(db: Db, id: number): Promise<void> {
+  await getOrThrow(db, id);
+  const used = await menusUsing(db, id);
   if (used.length > 0) {
-    throw new UserError(`Bahan masih dipakai di menu: ${used.map((u) => u.name).join(", ")}`);
+    throw new UserError(`Bahan masih dipakai di menu: ${used.join(", ")}`);
   }
   await db.delete(ingredients).where(eq(ingredients.id, id));
 }

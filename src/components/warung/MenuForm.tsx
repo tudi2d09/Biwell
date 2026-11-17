@@ -35,6 +35,13 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
   const [preview, setPreview] = useState<string | null>(initial?.imageUrl ?? null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  // Foto yang sudah diperkecil disimpan di state agar tidak hilang saat server menolak simpan.
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [shrinking, setShrinking] = useState(false);
+  const submit = (fd: FormData) => {
+    if (photo) fd.set("photo", photo);
+    return action(fd);
+  };
 
   const byId = new Map(ingredients.map((i) => [i.id, i]));
   const valid = rows
@@ -50,7 +57,7 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
   }
 
   return (
-    <form action={action} className="grid gap-5 lg:grid-cols-[1fr_22rem] lg:items-start">
+    <form action={submit} className="grid gap-5 lg:grid-cols-[1fr_22rem] lg:items-start">
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="imageId" value={initial?.imageId ?? ""} />
       <input type="hidden" name="composition" value={JSON.stringify(valid.map(({ ing, qty }) => ({ ingredientId: ing.id, quantity: qty })))} />
@@ -82,21 +89,25 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
             <span className="grid gap-2">
               <input
                 type="file"
-                name="photo"
                 accept="image/*"
                 onChange={async (e) => {
                   const el = e.currentTarget;
                   setPhotoError(null);
+                  setShrinking(true);
                   try {
                     await shrinkFileInput(el);
                     const f = el.files?.[0];
                     if (f) {
+                      setPhoto(f);
                       setPreview(URL.createObjectURL(f));
                       setRemovePhoto(false);
                     }
                   } catch {
                     el.value = "";
+                    setPhoto(null);
                     setPhotoError("Foto tidak bisa dibaca. Coba foto lain.");
+                  } finally {
+                    setShrinking(false);
                   }
                 }}
                 className="text-sm"
@@ -217,8 +228,8 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
           <Link href="/warung/menu" className="rounded-xl border-2 border-garis px-4 py-3 font-semibold">
             Batal
           </Link>
-          <button disabled={pending} className="flex-1 rounded-xl bg-daun px-4 py-3 font-bold text-white disabled:opacity-60">
-            {pending ? "Menyimpan…" : initial ? "Simpan menu" : "Tambah menu"}
+          <button disabled={pending || shrinking} className="flex-1 rounded-xl bg-daun px-4 py-3 font-bold text-white disabled:opacity-60">
+            {shrinking ? "Memproses foto…" : pending ? "Menyimpan…" : initial ? "Simpan menu" : "Tambah menu"}
           </button>
         </div>
       </aside>

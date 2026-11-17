@@ -70,3 +70,14 @@ describe("rawbtUrl", () => {
     expect(Array.from(Buffer.from(b64, "base64"))).toEqual([0x1b, 0x40, 0x41]);
   });
 });
+
+describe("catatan dengan baris baru", () => {
+  it("baris baru di catatan tidak menjadi tanda tanya", () => {
+    const lines = buildReceiptLines({ ...order, note: "tidak pedas\nsambal dipisah" }, { shopName: "YANBENJO", paperWidth: 58 });
+    const bytes = encodeEscPos(lines);
+    expect(Array.from(bytes)).not.toContain(0x3f);
+    // Lebar 58 mm memotong catatan ke baris berikutnya; isinya tetap utuh.
+    expect(lines.join(" ")).toContain("tidak pedas sambal");
+    expect(lines.join(" ")).toContain("dipisah");
+  });
+});

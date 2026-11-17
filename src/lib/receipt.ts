@@ -22,7 +22,8 @@ export function charsPerLine(paperWidth: 58 | 80): number {
 /** Pecah teks menjadi baris dengan lebar maksimal (memotong per kata bila bisa). */
 function wrap(text: string, width: number): string[] {
   const out: string[] = [];
-  let rest = text.trim();
+  // Baris baru/tab dari input pengguna dijadikan spasi agar tidak tercetak sebagai "?".
+  let rest = text.replace(/\s+/g, " ").trim();
   while (rest.length > width) {
     let cut = rest.lastIndexOf(" ", width);
     if (cut <= 0) cut = width;

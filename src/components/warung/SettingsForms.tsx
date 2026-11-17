@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { addAccount, savePassword, saveShop, saveShopImage, type SettingsResult } from "@/app/warung/(panel)/pengaturan/actions";
+import { addAccount, removeAccount, savePassword, saveShop, saveShopImage, type SettingsResult } from "@/app/warung/(panel)/pengaturan/actions";
 import { shrinkFileInput } from "./resize-image";
 
 const field = "w-full rounded-xl border-2 border-garis bg-white px-3 py-2 focus:border-daun outline-none";
@@ -49,6 +49,7 @@ export function ShopForm({ shopName, paperWidth, autoPrint }: { shopName: string
 export function ImageSetting({ kind, current, hint }: { kind: "logo" | "qris"; current: string | null; hint: string }) {
   const [state, action, pending] = useActionState(saveShopImage, {});
   const [error, setError] = useState<string | null>(null);
+  const [shrinking, setShrinking] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.at) formRef.current?.reset();
@@ -72,17 +73,20 @@ export function ImageSetting({ kind, current, hint }: { kind: "logo" | "qris"; c
           onChange={async (e) => {
             const el = e.currentTarget;
             setError(null);
+            setShrinking(true);
             try {
               await shrinkFileInput(el, kind === "qris" ? { maxSize: 1000, png: true } : { maxSize: 400, png: true });
             } catch {
               el.value = "";
               setError("Gambar tidak bisa dibaca. Coba gambar lain.");
+            } finally {
+              setShrinking(false);
             }
           }}
           className="text-sm"
         />
-        <button disabled={pending} className={button}>
-          Unggah
+        <button disabled={pending || shrinking} className={button}>
+          {shrinking ? "Memproses…" : "Unggah"}
         </button>
       </form>
       {current && (
@@ -118,6 +122,37 @@ export function PasswordForm() {
         <Message state={state} />
       </div>
     </form>
+  );
+}
+
+export function AccountList({ accounts, currentUserId }: { accounts: Array<{ id: number; username: string }>; currentUserId: number }) {
+  const [state, action, pending] = useActionState(removeAccount, {});
+  return (
+    <div className="grid gap-2">
+      <ul className="divide-y divide-garis rounded-xl border border-garis">
+        {accounts.map((a) => (
+          <li key={a.id} className="flex items-center gap-3 px-3 py-2">
+            <span className="flex-1 font-semibold">{a.username}</span>
+            {a.id === currentUserId ? (
+              <span className="text-sm text-abu">Akun ini</span>
+            ) : (
+              <form
+                action={action}
+                onSubmit={(e) => {
+                  if (!confirm(`Hapus akun ${a.username}? Akun ini langsung tidak bisa masuk lagi.`)) e.preventDefault();
+                }}
+              >
+                <input type="hidden" name="id" value={a.id} />
+                <button disabled={pending} className="text-sm font-semibold text-sambal">
+                  Hapus
+                </button>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Message state={state} />
+    </div>
   );
 }
 

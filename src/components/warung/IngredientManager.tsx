@@ -19,6 +19,20 @@ function Message({ state }: { state: FormResult }) {
 function IngredientForm({ initial, onDone }: { initial?: Row; onDone: () => void }) {
   const [state, action, pending] = useActionState(saveIngredient, {});
   const [unit, setUnit] = useState<Unit>(initial?.unit ?? "gram");
+  // Field dikontrol agar isian tidak hilang saat server menolak (React mereset form setelah aksi).
+  const num = (n: number | undefined) => (n === undefined ? "" : String(n).replace(".", ","));
+  const [v, setV] = useState({
+    name: initial?.name ?? "",
+    stock: "",
+    pricePerUnit: num(initial?.pricePerUnit),
+    marginPercent: num(initial?.marginPercent ?? 10),
+    lowStockThreshold: num(initial?.lowStockThreshold),
+  });
+  const bind = (key: keyof typeof v) => ({
+    name: key,
+    value: v[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setV((prev) => ({ ...prev, [key]: e.target.value })),
+  });
   useEffect(() => {
     if (state.at) onDone();
   }, [state.at, onDone]);
@@ -27,7 +41,7 @@ function IngredientForm({ initial, onDone }: { initial?: Row; onDone: () => void
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <label className="grid gap-1 sm:col-span-2">
         <span className="font-semibold">Nama bahan</span>
-        <input name="name" defaultValue={initial?.name} required maxLength={60} className={input} />
+        <input {...bind("name")} required maxLength={60} className={input} />
       </label>
       <label className="grid gap-1">
         <span className="font-semibold">Satuan</span>
@@ -40,20 +54,20 @@ function IngredientForm({ initial, onDone }: { initial?: Row; onDone: () => void
       {!initial && (
         <label className="grid gap-1">
           <span className="font-semibold">Stok awal ({unit})</span>
-          <input name="stock" inputMode="decimal" required className={input} />
+          <input {...bind("stock")} inputMode="decimal" required className={input} />
         </label>
       )}
       <label className="grid gap-1">
         <span className="font-semibold">Harga per {unit} (Rp)</span>
-        <input name="pricePerUnit" inputMode="decimal" defaultValue={initial?.pricePerUnit} required className={input} />
+        <input {...bind("pricePerUnit")} inputMode="decimal" required className={input} />
       </label>
       <label className="grid gap-1">
         <span className="font-semibold">Margin (%)</span>
-        <input name="marginPercent" inputMode="decimal" defaultValue={initial?.marginPercent ?? 10} required className={input} />
+        <input {...bind("marginPercent")} inputMode="decimal" required className={input} />
       </label>
       <label className="grid gap-1">
         <span className="font-semibold">Batas peringatan stok ({unit})</span>
-        <input name="lowStockThreshold" inputMode="decimal" defaultValue={initial?.lowStockThreshold} required className={input} />
+        <input {...bind("lowStockThreshold")} inputMode="decimal" required className={input} />
         <span className="text-sm text-abu">Muncul peringatan restok saat stok sama atau di bawah angka ini.</span>
       </label>
       <div className="flex items-center gap-2 sm:col-span-2">
@@ -71,6 +85,7 @@ function IngredientForm({ initial, onDone }: { initial?: Row; onDone: () => void
 
 function StockForm({ row, mode, onDone }: { row: Row; mode: "tambah" | "koreksi"; onDone: () => void }) {
   const [state, action, pending] = useActionState(changeStock, {});
+  const [amount, setAmount] = useState("");
   useEffect(() => {
     if (state.at) onDone();
   }, [state.at, onDone]);
@@ -80,7 +95,7 @@ function StockForm({ row, mode, onDone }: { row: Row; mode: "tambah" | "koreksi"
       <input type="hidden" name="mode" value={mode} />
       <label className="grid gap-1">
         <span className="text-sm font-semibold">{mode === "tambah" ? `Tambah berapa ${row.unit}?` : `Stok sebenarnya (${row.unit})`}</span>
-        <input name="amount" inputMode="decimal" required autoFocus className={`${input} w-40`} />
+        <input name="amount" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" required autoFocus className={`${input} w-40`} />
       </label>
       <button disabled={pending} className="rounded-xl bg-daun px-4 py-2.5 font-bold text-white disabled:opacity-60">
         Simpan

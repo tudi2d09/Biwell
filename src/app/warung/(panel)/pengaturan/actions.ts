@@ -6,7 +6,7 @@ import { requireAdmin } from "@/server/auth";
 import { UserError } from "@/server/errors";
 import { saveImage } from "@/server/images";
 import { updateSettings } from "@/server/settings";
-import { changePassword, createUser } from "@/server/users";
+import { changePassword, createUser, deleteUser } from "@/server/users";
 
 export type SettingsResult = { error?: string; ok?: string; at?: number };
 
@@ -57,6 +57,13 @@ export async function savePassword(_prev: SettingsResult, fd: FormData): Promise
     if (next !== String(fd.get("confirmPassword") ?? "")) throw new UserError("Konfirmasi password baru tidak sama");
     await changePassword(await getDb(), admin.userId, String(fd.get("oldPassword") ?? ""), next);
     return "Password diganti";
+  });
+}
+
+export async function removeAccount(_prev: SettingsResult, fd: FormData): Promise<SettingsResult> {
+  return run(async (admin) => {
+    await deleteUser(await getDb(), Number(fd.get("id")), admin.userId);
+    return "Akun dihapus";
   });
 }
 

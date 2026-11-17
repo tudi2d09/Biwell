@@ -2,7 +2,9 @@ import "server-only";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getIronSession, type SessionOptions } from "iron-session";
+import { getDb } from "@/db/client";
 import { UserError } from "./errors";
+import { getUserById } from "./users";
 
 export const SESSION_COOKIE = "kasir_session";
 
@@ -36,17 +38,20 @@ export async function getSession() {
   return getIronSession<SessionData>(await cookies(), sessionOptions());
 }
 
-/** Wajib dipanggil di setiap halaman, server action, dan route warung. */
-export async function requireAdmin(): Promise<{ userId: number; username: string }> {
-  const session = await getSession();
-  if (!session.userId || !session.username) throw new UserError("Silakan login");
-  return { userId: session.userId, username: session.username };
-}
-
-/** Untuk halaman: kembalikan null bila belum login (halaman lalu redirect). */
+/** Untuk halaman: kembalikan null bila belum login atau akunnya sudah dihapus. */
 export async function currentAdmin(): Promise<{ userId: number; username: string } | null> {
   const session = await getSession();
-  return session.userId && session.username ? { userId: session.userId, username: session.username } : null;
+  if (!session.userId) return null;
+  // Periksa ke database agar akun yang dihapus langsung kehilangan akses.
+  const user = await getUserById(await getDb(), session.userId);
+  return user ? { userId: user.id, username: user.username } : null;
+}
+
+/** Wajib dipanggil di setiap halaman, server action, dan route warung. */
+export async function requireAdmin(): Promise<{ userId: number; username: string }> {
+  const admin = await currentAdmin();
+  if (!admin) throw new UserError("Silakan login");
+  return admin;
 }
 
 export async function startSession(user: { id: number; username: string }) {

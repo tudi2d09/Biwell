@@ -95,3 +95,20 @@ describe("bahan (stok)", () => {
     expect(await listIngredients(db)).toEqual([]);
   });
 });
+
+describe("ganti satuan", () => {
+  it("satuan bahan yang dipakai menu tidak bisa diganti", async () => {
+    const { id } = await createIngredient(db, ayam);
+    const [menu] = await db.insert(menus).values({ name: "Nasi Ayam" }).returning();
+    await db.insert(menuIngredients).values({ menuId: menu.id, ingredientId: id, quantity: 300 });
+    await expect(
+      updateIngredient(db, id, { name: "Ayam", unit: "kg", pricePerUnit: 60, marginPercent: 10, lowStockThreshold: 2000 }),
+    ).rejects.toThrow("Satuan tidak bisa diganti");
+  });
+
+  it("satuan bahan yang belum dipakai boleh diganti", async () => {
+    const { id } = await createIngredient(db, ayam);
+    await updateIngredient(db, id, { name: "Ayam", unit: "kg", pricePerUnit: 60000, marginPercent: 10, lowStockThreshold: 2 });
+    expect((await listIngredients(db))[0].unit).toBe("kg");
+  });
+});

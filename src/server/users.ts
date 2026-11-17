@@ -51,3 +51,22 @@ export async function countUsers(db: Db): Promise<number> {
   const [{ n }] = await db.select({ n: count() }).from(users);
   return Number(n);
 }
+
+export async function getUserById(db: Db, id: number): Promise<{ id: number; username: string } | null> {
+  if (!Number.isInteger(id)) return null;
+  const [row] = await db.select({ id: users.id, username: users.username }).from(users).where(eq(users.id, id));
+  return row ?? null;
+}
+
+/** Hapus akun warung. Akun sendiri dan akun terakhir tidak bisa dihapus. */
+export async function deleteUser(db: Db, id: number, currentUserId: number): Promise<void> {
+  assertUser(id !== currentUserId, "Tidak bisa menghapus akun yang sedang dipakai");
+  const target = await getUserById(db, id);
+  if (!target) throw new UserError("Akun tidak ditemukan");
+  assertUser((await countUsers(db)) > 1, "Akun terakhir tidak bisa dihapus");
+  await db.delete(users).where(eq(users.id, id));
+}
+
+export async function listUsers(db: Db): Promise<Array<{ id: number; username: string }>> {
+  return db.select({ id: users.id, username: users.username }).from(users).orderBy(users.username);
+}

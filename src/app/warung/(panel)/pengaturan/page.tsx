@@ -1,10 +1,10 @@
 import QRCode from "qrcode";
-import { AccountForm, ImageSetting, PasswordForm, ShopForm } from "@/components/warung/SettingsForms";
+import { AccountForm, AccountList, ImageSetting, PasswordForm, ShopForm } from "@/components/warung/SettingsForms";
 import { requireAdmin } from "@/server/auth";
 import { requestDb } from "@/server/request-db";
 import { getSettings } from "@/server/settings";
 import { imageUrl } from "@/server/images";
-import { listUsernames } from "@/server/users";
+import { listUsers } from "@/server/users";
 
 export const metadata = { title: "Pengaturan — YANBENJO" };
 
@@ -20,7 +20,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default async function SettingsPage() {
   const admin = await requireAdmin();
   const db = await requestDb();
-  const [s, usernames] = await Promise.all([getSettings(db), listUsernames(db)]);
+  const [s, accounts] = await Promise.all([getSettings(db), listUsers(db)]);
   const appUrl = process.env.APP_URL || "http://localhost:3000";
   const qr = await QRCode.toDataURL(appUrl, { width: 600, margin: 2, color: { dark: "#1a1d1a", light: "#ffffff" } });
 
@@ -56,8 +56,10 @@ export default async function SettingsPage() {
         </Section>
 
         <Section title="Akun warung">
-          <p className="text-abu">Semua akun punya akses yang sama: {usernames.join(", ")}.</p>
-          <div className="mt-3">
+          <p className="mb-3 text-abu">Semua akun punya akses yang sama. Akun yang dihapus langsung tidak bisa masuk lagi.</p>
+          <AccountList accounts={accounts} currentUserId={admin.userId} />
+          <h3 className="mt-5 mb-2 font-bold">Tambah akun</h3>
+          <div>
             <AccountForm />
           </div>
         </Section>

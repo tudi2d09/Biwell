@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdminOrder } from "@/server/orders";
 import { formatNumber, formatRupiah } from "@/lib/money";
-import { formatWibTime } from "@/lib/dates";
+import { formatWibTime, wibDate } from "@/lib/dates";
 import { cancelOrderAction, finishOrder, payOrder, type OrderActionResult } from "@/app/warung/(panel)/actions";
 import { printReceipt, type PrintSettings } from "./print";
 
@@ -38,63 +38,94 @@ function beep() {
   }
 }
 
-export function OrderBoard({ initial, date, settings }: Props) {
+export function OrderBoard({ initial, date: initialDate, settings }: Props) {
   const [orders, setOrders] = useState(initial);
+  const [date, setDate] = useState(initialDate);
   const [tab, setTab] = useState<Tab>("MENUNGGU_BAYAR");
   const [sound, setSound] = useState(false);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const [notice, setNotice] = useState<{ tone: "ok" | "warn" | "error"; text: string } | null>(null);
   const [paying, setPaying] = useState<AdminOrder | null>(null);
+  const [payError, setPayError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const known = useRef(new Set(initial.map((o) => o.id)));
+  const inFlight = useRef(false);
+  // Naik setiap kali kasir melakukan aksi; hasil polling yang dimulai sebelumnya dibuang.
+  const actionSeq = useRef(0);
   const router = useRouter();
 
   const refresh = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    const seq = actionSeq.current;
     try {
-      const res = await fetch(`/api/warung/pesanan?date=${date}`, { cache: "no-store" });
+      // Tanggal dihitung ulang setiap kali agar papan ikut berganti hari setelah tengah malam WIB.
+      const today = wibDate(new Date());
+      const res = await fetch(`/api/warung/pesanan?date=${today}`, { cache: "no-store" });
       if (res.status === 401) return router.replace("/warung/login");
-      if (!res.ok) return;
+      if (!res.ok || seq !== actionSeq.current) return;
       const data: { orders: AdminOrder[] } = await res.json();
+      if (seq !== actionSeq.current) return;
       const added = data.orders.filter((o) => !known.current.has(o.id)).map((o) => o.id);
       if (added.length > 0) {
         added.forEach((id) => known.current.add(id));
         setFresh((prev) => new Set([...prev, ...added]));
         if (sound) beep();
       }
+      setDate(today);
       setOrders(data.orders);
     } catch {
-      /* koneksi putus sebentar */
+      /* koneksi putus sebentar: coba lagi di putaran berikutnya */
+    } finally {
+      inFlight.current = false;
     }
-  }, [date, sound, router]);
+  }, [sound, router]);
 
   useEffect(() => {
     const t = setInterval(refresh, 5000);
     return () => clearInterval(t);
   }, [refresh]);
 
-  function apply(result: OrderActionResult, okText: string) {
-    if (result.error) return setNotice({ tone: "error", text: result.error });
-    if (result.order) setOrders((prev) => prev.map((o) => (o.id === result.order!.id ? result.order! : o)));
-    if (result.warnings?.length) setNotice({ tone: "warn", text: result.warnings.join(". ") });
-    else setNotice({ tone: "ok", text: okText });
-    return result.order;
-  }
-
-  async function act(fn: () => Promise<OrderActionResult>, okText: string) {
+  async function run(fn: () => Promise<OrderActionResult>): Promise<OrderActionResult> {
+    actionSeq.current += 1;
     setBusy(true);
     try {
-      return apply(await fn(), okText);
+      const result = await fn();
+      if (result.order) setOrders((prev) => prev.map((o) => (o.id === result.order!.id ? result.order! : o)));
+      return result;
+    } catch {
+      return { error: "Koneksi bermasalah, pesanan belum tentu tersimpan. Periksa lagi sebentar." };
     } finally {
       setBusy(false);
     }
   }
 
+  async function act(fn: () => Promise<OrderActionResult>, okText: string) {
+    const result = await run(fn);
+    if (result.error) setNotice({ tone: "error", text: result.error });
+    else setNotice({ tone: result.warnings?.length ? "warn" : "ok", text: result.warnings?.length ? result.warnings.join(". ") : okText });
+  }
+
   async function confirmPaid(order: AdminOrder, cash: number | null) {
-    const updated = await act(() => payOrder(order.id, cash), `Pesanan ${order.number} lunas`);
-    if (updated) {
-      setPaying(null);
-      if (settings.autoPrint) printReceipt(updated, settings);
+    setPayError(null);
+    const result = await run(() => payOrder(order.id, cash));
+    if (result.error) {
+      if (result.error === "Pesanan sudah diproses") {
+        // Tap sebelumnya ternyata sudah tersimpan: tutup dialog dan muat ulang daftar.
+        setPaying(null);
+        setNotice({ tone: "warn", text: `Pesanan ${order.number} sudah lunas sebelumnya. Tekan Cetak bila struk belum keluar.` });
+        void refresh();
+      } else {
+        setPayError(result.error);
+      }
+      return;
     }
+    setPaying(null);
+    setNotice({
+      tone: result.warnings?.length ? "warn" : "ok",
+      text: result.warnings?.length ? result.warnings.join(". ") : `Pesanan ${order.number} lunas`,
+    });
+    if (result.order && settings.autoPrint) printReceipt(result.order, settings);
   }
 
   const visible = orders.filter((o) => inTab(o, tab));
@@ -102,7 +133,9 @@ export function OrderBoard({ initial, date, settings }: Props) {
   return (
     <div className="px-4 py-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">Pesanan hari ini</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">
+          Pesanan hari ini <span className="text-base font-semibold text-abu">{date.split("-").reverse().join("/")}</span>
+        </h1>
         <button
           type="button"
           onClick={() => {
@@ -212,12 +245,35 @@ export function OrderBoard({ initial, date, settings }: Props) {
         </ul>
       )}
 
-      {paying && <PayDialog order={paying} busy={busy} onClose={() => setPaying(null)} onConfirm={(cash) => confirmPaid(paying, cash)} />}
+      {paying && (
+        <PayDialog
+          order={paying}
+          busy={busy}
+          error={payError}
+          onClose={() => {
+            setPaying(null);
+            setPayError(null);
+          }}
+          onConfirm={(cash) => confirmPaid(paying, cash)}
+        />
+      )}
     </div>
   );
 }
 
-function PayDialog({ order, busy, onClose, onConfirm }: { order: AdminOrder; busy: boolean; onClose: () => void; onConfirm: (cash: number | null) => void }) {
+function PayDialog({
+  order,
+  busy,
+  error,
+  onClose,
+  onConfirm,
+}: {
+  order: AdminOrder;
+  busy: boolean;
+  error: string | null;
+  onClose: () => void;
+  onConfirm: (cash: number | null) => void;
+}) {
   const [cash, setCash] = useState("");
   const amount = Number(cash.replace(/\D/g, "")) || 0;
   const isCash = order.paymentMethod === "CASH";
@@ -259,6 +315,11 @@ function PayDialog({ order, busy, onClose, onConfirm }: { order: AdminOrder; bus
           </label>
         ) : (
           <p className="mt-4 rounded-xl bg-kunyit-muda px-4 py-3">Pastikan dana QRIS sebesar {formatRupiah(order.total)} sudah masuk di mutasi sebelum menandai lunas.</p>
+        )}
+        {error && (
+          <p role="alert" className="mt-4 rounded-xl bg-sambal-muda px-4 py-3 font-semibold text-sambal">
+            {error}
+          </p>
         )}
         <div className="mt-6 flex gap-2">
           <button type="button" onClick={onClose} className="rounded-xl border-2 border-garis px-5 py-3 font-semibold">

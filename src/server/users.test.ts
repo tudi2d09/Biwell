@@ -3,7 +3,7 @@ import { createTestDb } from "@/db/test-db";
 import type { Db } from "@/db/client";
 import { users } from "@/db/schema";
 import { UserError } from "./errors";
-import { changePassword, countUsers, createUser, verifyCredentials } from "./users";
+import { changePassword, countUsers, createUser, deleteUser, getUserById, verifyCredentials } from "./users";
 
 let db: Db;
 beforeEach(async () => {
@@ -63,5 +63,35 @@ describe("akun warung", () => {
     expect(await countUsers(db)).toBe(0);
     await createUser(db, "kasir", "rahasia123");
     expect(await countUsers(db)).toBe(1);
+  });
+});
+
+describe("hapus akun", () => {
+  it("akun yang dihapus tidak bisa login dan tidak ditemukan", async () => {
+    await createUser(db, "kasir", "rahasia123");
+    await createUser(db, "pemilik", "rahasia123");
+    const u = (await verifyCredentials(db, "kasir", "rahasia123"))!;
+    await deleteUser(db, u.id, 999);
+    expect(await verifyCredentials(db, "kasir", "rahasia123")).toBeNull();
+    expect(await getUserById(db, u.id)).toBeNull();
+  });
+
+  it("akun terakhir tidak bisa dihapus", async () => {
+    await createUser(db, "kasir", "rahasia123");
+    const u = (await verifyCredentials(db, "kasir", "rahasia123"))!;
+    await expect(deleteUser(db, u.id, 999)).rejects.toThrow("Akun terakhir tidak bisa dihapus");
+  });
+
+  it("tidak bisa menghapus akun sendiri", async () => {
+    await createUser(db, "kasir", "rahasia123");
+    await createUser(db, "pemilik", "rahasia123");
+    const u = (await verifyCredentials(db, "kasir", "rahasia123"))!;
+    await expect(deleteUser(db, u.id, u.id)).rejects.toThrow(UserError);
+  });
+
+  it("getUserById mengembalikan akun yang ada", async () => {
+    await createUser(db, "kasir", "rahasia123");
+    const u = (await verifyCredentials(db, "kasir", "rahasia123"))!;
+    expect(await getUserById(db, u.id)).toEqual({ id: u.id, username: "kasir" });
   });
 });

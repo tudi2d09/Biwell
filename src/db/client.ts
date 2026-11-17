@@ -5,6 +5,17 @@ import * as schema from "./schema";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema, any>;
 
+export type DbTarget = { kind: "pglite"; dir: string } | { kind: "postgres"; url: string };
+
+/** Tentukan database dari DATABASE_URL. Di produksi DATABASE_URL wajib diisi. */
+export function resolveDbTarget(url: string, nodeEnv: string | undefined): DbTarget {
+  if (url === "" && nodeEnv === "production") {
+    throw new Error("DATABASE_URL wajib diisi di produksi (URL PostgreSQL)");
+  }
+  if (isPgliteUrl(url)) return { kind: "pglite", dir: url.startsWith("pglite:") ? url.slice("pglite:".length) : ".data/pglite" };
+  return { kind: "postgres", url };
+}
+
 export function isPgliteUrl(url: string): boolean {
   return url === "" || url.startsWith("pglite:");
 }
@@ -20,6 +31,7 @@ export async function pgliteDir(url: string): Promise<string> {
 
 async function connect(): Promise<Db> {
   const url = process.env.DATABASE_URL ?? "";
+  resolveDbTarget(url, process.env.NODE_ENV);
   if (isPgliteUrl(url)) {
     const { PGlite } = await import("@electric-sql/pglite");
     const { drizzle } = await import("drizzle-orm/pglite");
