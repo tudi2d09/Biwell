@@ -62,7 +62,7 @@ Kasir membuat pesanan dengan layar menu yang sama seperti pembeli (makan di temp
 - Struk dicetak ke printer **iWare** (thermal, ESC/POS, Bluetooth) lewat aplikasi Android gratis **RawBT**. Web mengirim data struk ke RawBT, lalu RawBT mencetaknya.
 - Lebar kertas bisa diatur: **58 mm** (default) atau 80 mm.
 - Tombol "Cetak" tersedia di setiap pesanan. Ada pengaturan **cetak otomatis saat Lunas** (default menyala) *(keputusan saya)*.
-- Isi struk: **YANBENJO** (dan logo, kalau nanti disediakan), nomor pesanan, tanggal-jam, makan di tempat/dibungkus, nama pemesan, item × jumlah × harga, catatan khusus, total, metode bayar, status (LUNAS / BELUM LUNAS), uang diterima & kembalian (Cash).
+- Isi struk: **YANBENJO** (teks saja, tanpa logo), nomor pesanan, tanggal-jam, makan di tempat/dibungkus, nama pemesan, item × jumlah × harga, catatan khusus, total, metode bayar, status (LUNAS / BELUM LUNAS), uang diterima & kembalian (Cash).
 
 ## 5. Stok (bahan)
 
@@ -139,7 +139,7 @@ Untuk 30 hari terakhir (bisa digeser per tanggal akhir):
 - Total Cash dan QRIS untuk periode itu.
 
 ## 9. Pengaturan warung
-- Nama warung (default **YANBENJO**) dan logo (opsional, tampil di aplikasi dan struk)
+- Nama warung (default **YANBENJO**) dan logo (opsional, hanya tampil di aplikasi, tidak di struk)
 - Gambar QRIS statis (ditampilkan ke pembeli yang memilih QRIS)
 - Lebar kertas struk, cetak otomatis saat Lunas
 - Kode QR untuk halaman pembeli (bisa diunduh/dicetak untuk ditempel)
