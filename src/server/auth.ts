@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { getIronSession, type SessionOptions } from "iron-session";
 import { UserError } from "./errors";
 
@@ -30,6 +31,8 @@ const base = {
 };
 
 export async function getSession() {
+  // iron-session memakai Date.now(); pastikan hanya berjalan per-request, bukan saat prerender.
+  await connection();
   return getIronSession<SessionData>(await cookies(), sessionOptions());
 }
 

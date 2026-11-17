@@ -60,7 +60,8 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
       {waiting && order.paymentMethod === "QRIS" && (
         <div className="mt-3">
           <p className="text-lg">
-            Scan QRIS di bawah ini atau di kasir, bayar <strong className="tabular-nums">{formatRupiah(order.total)}</strong>, lalu tunjukkan bukti bayar ke kasir.
+            Scan QRIS {order.qrisImageUrl ? "di bawah ini atau di kasir" : "di kasir"}, bayar <strong className="tabular-nums">{formatRupiah(order.total)}</strong>, lalu
+            tunjukkan bukti bayar ke kasir.
           </p>
           {order.qrisImageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
