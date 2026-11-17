@@ -5,7 +5,7 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import type { PublicMenu } from "@/server/menus";
 import { formatRupiah } from "@/lib/money";
 
-export type OrderFormState = { error?: string; success?: string; resetKey?: number };
+export type OrderFormState = { error?: string; success?: string; resetKey?: number; printUrl?: string };
 type ServiceType = "DINE_IN" | "TAKEAWAY";
 
 type Props = {
@@ -69,8 +69,9 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
       setCustomerName("");
       setNote("");
       clearCart(mode);
+      if (state.printUrl) window.location.href = state.printUrl;
     }
-  }, [state.resetKey, mode]);
+  }, [state.resetKey, state.printUrl, mode]);
 
   function setQty(id: number, qty: number) {
     setCart((prev) => {
