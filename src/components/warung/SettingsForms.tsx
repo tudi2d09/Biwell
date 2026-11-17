@@ -1,0 +1,142 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { addAccount, savePassword, saveShop, saveShopImage, type SettingsResult } from "@/app/warung/(panel)/pengaturan/actions";
+import { shrinkFileInput } from "./resize-image";
+
+const field = "w-full rounded-xl border-2 border-garis bg-white px-3 py-2 focus:border-daun outline-none";
+const button = "rounded-xl bg-daun px-4 py-2.5 font-bold text-white disabled:opacity-60";
+
+function Message({ state }: { state: SettingsResult }) {
+  if (state.error) return <p role="alert" className="font-semibold text-sambal">{state.error}</p>;
+  if (state.ok) return <p role="status" className="font-semibold text-daun">{state.ok}</p>;
+  return null;
+}
+
+export function ShopForm({ shopName, paperWidth, autoPrint }: { shopName: string; paperWidth: number; autoPrint: boolean }) {
+  const [state, action, pending] = useActionState(saveShop, {});
+  const [name, setName] = useState(shopName);
+  const [width, setWidth] = useState(String(paperWidth));
+  const [auto, setAuto] = useState(autoPrint);
+  return (
+    <form action={action} className="grid gap-4">
+      <label className="grid gap-1">
+        <span className="font-semibold">Nama warung</span>
+        <input name="shopName" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required className={field} />
+        <span className="text-sm text-abu">Tampil di aplikasi dan di struk.</span>
+      </label>
+      <label className="grid gap-1">
+        <span className="font-semibold">Lebar kertas struk</span>
+        <select name="paperWidth" value={width} onChange={(e) => setWidth(e.target.value)} className={field}>
+          <option value="58">58 mm</option>
+          <option value="80">80 mm</option>
+        </select>
+      </label>
+      <label className="flex items-center gap-3 font-semibold">
+        <input type="checkbox" name="autoPrint" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="h-5 w-5 accent-daun" />
+        Cetak struk otomatis saat pesanan ditandai lunas
+      </label>
+      <div className="flex items-center gap-3">
+        <button disabled={pending} className={button}>
+          Simpan
+        </button>
+        <Message state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function ImageSetting({ kind, current, hint }: { kind: "logo" | "qris"; current: string | null; hint: string }) {
+  const [state, action, pending] = useActionState(saveShopImage, {});
+  const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.at) formRef.current?.reset();
+  }, [state.at]);
+  return (
+    <div className="grid gap-3">
+      {current ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={current} alt={kind === "logo" ? "Logo warung" : "QRIS warung"} className={`rounded-xl border border-garis bg-white object-contain ${kind === "logo" ? "h-20 w-20" : "h-56 w-56 p-2"}`} />
+      ) : (
+        <p className="text-abu">{kind === "logo" ? "Belum ada logo." : "Belum ada gambar QRIS. Pembeli yang memilih QRIS akan diminta scan QRIS di kasir."}</p>
+      )}
+      <p className="text-sm text-abu">{hint}</p>
+      <form ref={formRef} action={action} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="kind" value={kind} />
+        <input
+          type="file"
+          name="file"
+          accept="image/*"
+          required
+          onChange={async (e) => {
+            const el = e.currentTarget;
+            setError(null);
+            try {
+              await shrinkFileInput(el, kind === "qris" ? { maxSize: 1000, png: true } : { maxSize: 400, png: true });
+            } catch {
+              el.value = "";
+              setError("Gambar tidak bisa dibaca. Coba gambar lain.");
+            }
+          }}
+          className="text-sm"
+        />
+        <button disabled={pending} className={button}>
+          Unggah
+        </button>
+      </form>
+      {current && (
+        <form action={action}>
+          <input type="hidden" name="kind" value={kind} />
+          <input type="hidden" name="remove" value="1" />
+          <button disabled={pending} className="text-sm font-semibold text-sambal">
+            Hapus {kind === "logo" ? "logo" : "gambar QRIS"}
+          </button>
+        </form>
+      )}
+      {error && <p className="font-semibold text-sambal">{error}</p>}
+      <Message state={state} />
+    </div>
+  );
+}
+
+export function PasswordForm() {
+  const [state, action, pending] = useActionState(savePassword, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.at) formRef.current?.reset();
+  }, [state.at]);
+  return (
+    <form ref={formRef} action={action} className="grid gap-3 max-w-sm">
+      <input name="oldPassword" type="password" placeholder="Password lama" autoComplete="current-password" required className={field} />
+      <input name="newPassword" type="password" placeholder="Password baru (min. 8 karakter)" autoComplete="new-password" required minLength={8} className={field} />
+      <input name="confirmPassword" type="password" placeholder="Ulangi password baru" autoComplete="new-password" required className={field} />
+      <div className="flex items-center gap-3">
+        <button disabled={pending} className={button}>
+          Ganti password
+        </button>
+        <Message state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function AccountForm() {
+  const [state, action, pending] = useActionState(addAccount, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.at) formRef.current?.reset();
+  }, [state.at]);
+  return (
+    <form ref={formRef} action={action} className="grid gap-3 max-w-sm">
+      <input name="username" placeholder="Username (huruf kecil, angka, _)" autoCapitalize="none" required className={field} />
+      <input name="password" type="password" placeholder="Password (min. 8 karakter)" autoComplete="new-password" required minLength={8} className={field} />
+      <div className="flex items-center gap-3">
+        <button disabled={pending} className={button}>
+          Tambah akun
+        </button>
+        <Message state={state} />
+      </div>
+    </form>
+  );
+}
