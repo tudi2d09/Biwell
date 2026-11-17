@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // PGlite memuat file WASM-nya sendiri; jangan dibundel.
   serverExternalPackages: ["@electric-sql/pglite"],
+  // Foto menu/QRIS (maks 1 MB setelah diperkecil di HP) + overhead multipart.
+  experimental: {
+    serverActions: { bodySizeLimit: "2mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

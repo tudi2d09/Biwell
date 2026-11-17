@@ -1,4 +1,4 @@
-import type { Unit } from "@/db/schema";
+import type { Unit } from "@/lib/units";
 import { round2, roundUpToThousand } from "./money";
 
 export type CompositionLine = {

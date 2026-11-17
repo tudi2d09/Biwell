@@ -20,8 +20,9 @@ const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
   },
 });
 
-export const UNITS = ["gram", "kg", "ml", "liter", "butir", "pcs"] as const;
-export type Unit = (typeof UNITS)[number];
+import { UNITS, type Unit } from "@/lib/units";
+
+export { UNITS, type Unit };
 
 export const ingredientUnit = pgEnum("ingredient_unit", UNITS);
 export const serviceType = pgEnum("service_type", ["DINE_IN", "TAKEAWAY"]);
