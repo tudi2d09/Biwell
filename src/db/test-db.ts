@@ -6,6 +6,7 @@ import * as schema from "./schema";
 import type { Db } from "./client";
 
 let template: Promise<PGlite> | undefined;
+const open = new Set<PGlite>();
 
 async function migratedTemplate(): Promise<PGlite> {
   const client = new PGlite();
@@ -19,5 +20,13 @@ async function migratedTemplate(): Promise<PGlite> {
 export async function createTestDb(): Promise<Db> {
   template ??= migratedTemplate();
   const client = (await (await template).clone()) as PGlite;
+  open.add(client);
   return drizzle(client, { schema }) as unknown as Db;
+}
+
+/** Tutup semua database tes yang dibuka (dipanggil setelah setiap tes). */
+export async function closeTestDbs(): Promise<void> {
+  const clients = [...open];
+  open.clear();
+  await Promise.all(clients.map((c) => c.close().catch(() => undefined)));
 }
