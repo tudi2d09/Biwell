@@ -1,0 +1,210 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { createTestDb } from "@/db/test-db";
+import type { Db } from "@/db/client";
+import { UserError } from "./errors";
+import { adjustIngredientStock, createIngredient, listIngredients } from "./ingredients";
+import { createMenu } from "./menus";
+import {
+  cancelOrder,
+  createOrder,
+  getPublicOrder,
+  listOrdersForAdmin,
+  markOrderDone,
+  markOrderPaid,
+  type CreateOrderInput,
+} from "./orders";
+import { updateSettings } from "./settings";
+import { saveImage } from "./images";
+
+let db: Db;
+let ayamId: number;
+let menuId: number;
+let input: CreateOrderInput;
+const NOW = new Date("2026-11-17T05:00:00Z"); // 12.00 WIB
+
+async function stockOf(name: string) {
+  return (await listIngredients(db)).find((i) => i.name === name)!.stock;
+}
+
+beforeEach(async () => {
+  db = await createTestDb();
+  ayamId = (await createIngredient(db, { name: "Ayam", unit: "gram", stock: 5000, pricePerUnit: 60, marginPercent: 10, lowStockThreshold: 1000 })).id;
+  const nasiId = (await createIngredient(db, { name: "Nasi", unit: "gram", stock: 10000, pricePerUnit: 12, marginPercent: 10, lowStockThreshold: 1000 })).id;
+  menuId = await createMenu(db, {
+    name: "Nasi Ayam",
+    category: null,
+    imageId: null,
+    active: true,
+    composition: [
+      { ingredientId: ayamId, quantity: 300 },
+      { ingredientId: nasiId, quantity: 500 },
+    ],
+  });
+  input = {
+    customerName: "Budi",
+    note: null,
+    serviceType: "DINE_IN",
+    paymentMethod: "CASH",
+    source: "PEMBELI",
+    items: [{ menuId, quantity: 2 }],
+  };
+});
+
+describe("membuat pesanan", () => {
+  it("nomor pesanan mulai #001 dan naik", async () => {
+    expect((await createOrder(db, input, NOW)).number).toBe("#001");
+    expect((await createOrder(db, input, NOW)).number).toBe("#002");
+  });
+
+  it("nomor kembali #001 di hari WIB berikutnya", async () => {
+    await createOrder(db, input, NOW);
+    expect((await createOrder(db, input, new Date("2026-11-17T17:10:00Z"))).number).toBe("#001");
+  });
+
+  it("lima pesanan bersamaan mendapat nomor berbeda", async () => {
+    const results = await Promise.all(Array.from({ length: 5 }, () => createOrder(db, input, NOW)));
+    expect(results.map((r) => r.number).sort()).toEqual(["#001", "#002", "#003", "#004", "#005"]);
+  });
+
+  it("total dihitung server dan item menu yang sama digabung", async () => {
+    const { id } = await createOrder(db, { ...input, items: [{ menuId, quantity: 1 }, { menuId, quantity: 1 }] }, NOW);
+    const [o] = await listOrdersForAdmin(db, { date: "2026-11-17" });
+    expect(o.id).toBe(id);
+    expect(o.total).toBe(54000);
+    expect(o.items).toEqual([{ menuId, menuName: "Nasi Ayam", unitPrice: 27000, quantity: 2 }]);
+    expect(o.status).toBe("MENUNGGU_BAYAR");
+  });
+
+  it("nama dan catatan dirapikan", async () => {
+    await createOrder(db, { ...input, customerName: "  Budi  ", note: "  tidak pedas " }, NOW);
+    const [o] = await listOrdersForAdmin(db, { date: "2026-11-17" });
+    expect(o.customerName).toBe("Budi");
+    expect(o.note).toBe("tidak pedas");
+  });
+
+  it("nama kosong ditolak dengan pesan jelas", async () => {
+    await expect(createOrder(db, { ...input, customerName: "   " }, NOW)).rejects.toThrow("Nama pemesan wajib diisi");
+  });
+
+  it.each([
+    ["nama 41 karakter", { customerName: "a".repeat(41) }],
+    ["catatan 201 karakter", { note: "a".repeat(201) }],
+    ["tanpa item", { items: [] }],
+    ["jumlah 0", { items: [{ menuId: -1, quantity: 0 }] }],
+    ["jumlah 100", { items: [{ menuId: -1, quantity: 100 }] }],
+    ["jumlah pecahan", { items: [{ menuId: -1, quantity: 1.5 }] }],
+    ["menu tidak ada", { items: [{ menuId: 9999, quantity: 1 }] }],
+    ["metode bayar tidak dikenal", { paymentMethod: "DEBIT" }],
+    ["tipe layanan tidak dikenal", { serviceType: "DELIVERY" }],
+  ])("ditolak: %s", async (_label, patch) => {
+    const bad = { ...input, ...patch } as CreateOrderInput;
+    bad.items = bad.items.map((i) => ({ ...i, menuId: i.menuId === -1 ? menuId : i.menuId }));
+    await expect(createOrder(db, bad, NOW)).rejects.toThrow(UserError);
+  });
+
+  it("menu nonaktif ditolak", async () => {
+    const off = await createMenu(db, { name: "Off", category: null, imageId: null, active: false, composition: [{ ingredientId: ayamId, quantity: 1 }] });
+    await expect(createOrder(db, { ...input, items: [{ menuId: off, quantity: 1 }] }, NOW)).rejects.toThrow(UserError);
+  });
+
+  it("menu habis ditolak", async () => {
+    await adjustIngredientStock(db, ayamId, 100);
+    await expect(createOrder(db, input, NOW)).rejects.toThrow("habis");
+  });
+
+  it("harga dari klien diabaikan", async () => {
+    await createOrder(db, { ...input, items: [{ menuId, quantity: 1, unitPrice: 1 } as never] }, NOW);
+    expect((await listOrdersForAdmin(db, { date: "2026-11-17" }))[0].total).toBe(27000);
+  });
+});
+
+describe("pembayaran", () => {
+  it("lunas mengurangi stok sesuai komposisi × jumlah dan mencatat tanggal WIB", async () => {
+    const { id } = await createOrder(db, input, NOW);
+    const paidAt = new Date("2026-11-17T16:30:00Z"); // 23.30 WIB
+    const res = await markOrderPaid(db, id, { cashReceived: 60000 }, paidAt);
+    expect(res.warnings).toEqual([]);
+    const [o] = await listOrdersForAdmin(db, { date: "2026-11-17" });
+    expect(o.status).toBe("LUNAS");
+    expect(o.paidDate).toBe("2026-11-17");
+    expect(o.cashReceived).toBe(60000);
+    expect(await stockOf("Ayam")).toBe(4400);
+    expect(await stockOf("Nasi")).toBe(9000);
+  });
+
+  it("menekan Lunas dua kali hanya mengurangi stok sekali", async () => {
+    const { id } = await createOrder(db, input, NOW);
+    await markOrderPaid(db, id, {}, NOW);
+    await expect(markOrderPaid(db, id, {}, NOW)).rejects.toThrow("Pesanan sudah diproses");
+    expect(await stockOf("Ayam")).toBe(4400);
+  });
+
+  it("Lunas bersamaan dua kali tetap hanya sekali", async () => {
+    const { id } = await createOrder(db, input, NOW);
+    const results = await Promise.allSettled([markOrderPaid(db, id, {}, NOW), markOrderPaid(db, id, {}, NOW)]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await stockOf("Ayam")).toBe(4400);
+  });
+
+  it("uang diterima kurang dari total ditolak", async () => {
+    const { id } = await createOrder(db, input, NOW);
+    await expect(markOrderPaid(db, id, { cashReceived: 50000 }, NOW)).rejects.toThrow("Uang diterima kurang dari total");
+  });
+
+  it("stok tidak cukup saat lunas: tetap lunas, stok minus, ada peringatan", async () => {
+    const { id } = await createOrder(db, input, NOW);
+    await adjustIngredientStock(db, ayamId, 500);
+    const res = await markOrderPaid(db, id, {}, NOW);
+    expect(res.warnings).toEqual(["Stok Ayam menjadi minus (-100 gram)"]);
+    expect(await stockOf("Ayam")).toBe(-100);
+  });
+
+  it("selesai hanya dari lunas", async () => {
+    const { id } = await createOrder(db, input, NOW);
+    await expect(markOrderDone(db, id)).rejects.toThrow(UserError);
+    await markOrderPaid(db, id, {}, NOW);
+    await markOrderDone(db, id);
+    expect((await listOrdersForAdmin(db, { date: "2026-11-17" }))[0].status).toBe("SELESAI");
+  });
+
+  it("batal hanya dari menunggu bayar dan tidak mengubah stok", async () => {
+    const a = await createOrder(db, input, NOW);
+    await cancelOrder(db, a.id);
+    expect(await stockOf("Ayam")).toBe(5000);
+    const b = await createOrder(db, input, NOW);
+    await markOrderPaid(db, b.id, {}, NOW);
+    await expect(cancelOrder(db, b.id)).rejects.toThrow(UserError);
+  });
+
+  it("filter status di daftar pesanan warung", async () => {
+    const a = await createOrder(db, input, NOW);
+    await createOrder(db, input, NOW);
+    await markOrderPaid(db, a.id, {}, NOW);
+    const lunas = await listOrdersForAdmin(db, { date: "2026-11-17", status: ["LUNAS"] });
+    expect(lunas.map((o) => o.number)).toEqual(["#001"]);
+  });
+});
+
+describe("pesanan publik", () => {
+  it("token salah → null", async () => {
+    expect(await getPublicOrder(db, "salah")).toBeNull();
+  });
+
+  it("hanya berisi data aman", async () => {
+    const { publicToken } = await createOrder(db, { ...input, note: "pedas" }, NOW);
+    const o = await getPublicOrder(db, publicToken);
+    expect(o).not.toBeNull();
+    expect(o).not.toHaveProperty("id");
+    expect(o).not.toHaveProperty("publicToken");
+    expect(o).not.toHaveProperty("cashReceived");
+    expect(o).toMatchObject({ number: "#001", customerName: "Budi", note: "pedas", total: 54000, status: "MENUNGGU_BAYAR", qrisImageUrl: null });
+    expect(o!.items).toEqual([{ name: "Nasi Ayam", quantity: 2, unitPrice: 27000 }]);
+  });
+
+  it("pesanan QRIS menyertakan gambar QRIS warung", async () => {
+    const imgId = await saveImage(db, { mime: "image/png", data: new Uint8Array([1]) });
+    await updateSettings(db, { qrisImageId: imgId });
+    const { publicToken } = await createOrder(db, { ...input, paymentMethod: "QRIS" }, NOW);
+    expect((await getPublicOrder(db, publicToken))!.qrisImageUrl).toBe(`/api/gambar/${imgId}`);
+  });
+});
