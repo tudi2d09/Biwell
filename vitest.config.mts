@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
-    maxWorkers: 4,
+    maxWorkers: 2,
     testTimeout: 30000,
     hookTimeout: 30000,
   },
