@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { addAccount, removeAccount, savePassword, saveShop, saveShopImage, type SettingsResult } from "@/app/warung/(panel)/pengaturan/actions";
 import { shrinkFileInput } from "./resize-image";
+import { PasswordInput } from "@/components/PasswordInput";
 
 const field = "w-full rounded-xl border-2 border-garis bg-white px-3 py-2 focus:border-daun outline-none";
 const button = "rounded-xl bg-daun px-4 py-2.5 font-bold text-white disabled:opacity-60";
@@ -112,9 +113,9 @@ export function PasswordForm() {
   }, [state.at]);
   return (
     <form ref={formRef} action={action} className="grid gap-3 max-w-sm">
-      <input name="oldPassword" type="password" placeholder="Password lama" autoComplete="current-password" required className={field} />
-      <input name="newPassword" type="password" placeholder="Password baru (min. 8 karakter)" autoComplete="new-password" required minLength={8} className={field} />
-      <input name="confirmPassword" type="password" placeholder="Ulangi password baru" autoComplete="new-password" required className={field} />
+      <PasswordInput name="oldPassword" placeholder="Password lama" autoComplete="current-password" required inputClassName={field} />
+      <PasswordInput name="newPassword" placeholder="Password baru (min. 8 karakter)" autoComplete="new-password" required minLength={8} inputClassName={field} />
+      <PasswordInput name="confirmPassword" placeholder="Ulangi password baru" autoComplete="new-password" required inputClassName={field} />
       <div className="flex items-center gap-3">
         <button disabled={pending} className={button}>
           Ganti password
@@ -165,7 +166,7 @@ export function AccountForm() {
   return (
     <form ref={formRef} action={action} className="grid gap-3 max-w-sm">
       <input name="username" placeholder="Username (huruf kecil, angka, _)" autoCapitalize="none" required className={field} />
-      <input name="password" type="password" placeholder="Password (min. 8 karakter)" autoComplete="new-password" required minLength={8} className={field} />
+      <PasswordInput name="password" placeholder="Password (min. 8 karakter)" autoComplete="new-password" required minLength={8} inputClassName={field} />
       <div className="flex items-center gap-3">
         <button disabled={pending} className={button}>
           Tambah akun

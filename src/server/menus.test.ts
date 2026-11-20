@@ -3,8 +3,12 @@ import { createTestDb } from "@/db/test-db";
 import type { Db } from "@/db/client";
 import { UserError } from "./errors";
 import { adjustIngredientStock, createIngredient, updateIngredient } from "./ingredients";
+import { menuIngredients } from "@/db/schema";
+import { getImage, saveImage } from "./images";
+import { createOrder, getOrderForAdmin } from "./orders";
 import {
   createMenu,
+  deleteMenu,
   getMenuForAdmin,
   getMenusForOrder,
   listMenusForAdmin,
@@ -122,5 +126,42 @@ describe("menu", () => {
     const map = await getMenusForOrder(db, [id, 999]);
     expect(map.get(id)).toEqual({ name: "Nasi Ayam", price: 27000, available: true, active: true });
     expect(map.has(999)).toBe(false);
+  });
+});
+
+describe("hapus menu", () => {
+  it("menu terhapus dari daftar warung dan pembeli, komposisinya ikut terhapus", async () => {
+    const id = await createMenu(db, base);
+    await deleteMenu(db, id);
+    expect(await listMenusForAdmin(db)).toEqual([]);
+    expect(await listMenusForPublic(db)).toEqual([]);
+    expect(await db.select().from(menuIngredients)).toEqual([]);
+  });
+
+  it("riwayat pesanan tetap menyimpan nama menu yang dihapus", async () => {
+    const id = await createMenu(db, base);
+    const order = await createOrder(db, { customerName: "Budi", serviceType: "DINE_IN", paymentMethod: "CASH", source: "PEMBELI", items: [{ menuId: id, quantity: 1 }] });
+    await deleteMenu(db, id);
+    const o = await getOrderForAdmin(db, order.id);
+    expect(o.items[0].menuName).toBe("Nasi Ayam");
+  });
+
+  it("foto menu ikut terhapus bila tidak dipakai di tempat lain", async () => {
+    const imageId = await saveImage(db, { mime: "image/png", data: new Uint8Array([1]) });
+    const id = await createMenu(db, { ...base, imageId });
+    await deleteMenu(db, id);
+    expect(await getImage(db, imageId)).toBeNull();
+  });
+
+  it("foto yang juga dipakai menu lain tidak ikut terhapus", async () => {
+    const imageId = await saveImage(db, { mime: "image/png", data: new Uint8Array([1]) });
+    const id = await createMenu(db, { ...base, imageId });
+    await createMenu(db, { ...base, name: "Lain", imageId });
+    await deleteMenu(db, id);
+    expect(await getImage(db, imageId)).not.toBeNull();
+  });
+
+  it("menu yang tidak ada ditolak", async () => {
+    await expect(deleteMenu(db, 9999)).rejects.toThrow("Menu tidak ditemukan");
   });
 });

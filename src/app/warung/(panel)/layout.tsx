@@ -6,6 +6,7 @@ import { requestDb } from "@/server/request-db";
 import { listLowStock } from "@/server/ingredients";
 import { formatQuantity } from "@/lib/money";
 import { logout } from "./actions";
+import { InstallButton } from "@/components/warung/InstallButton";
 
 const NAV = [
   { href: "/warung", label: "Pesanan" },
@@ -54,7 +55,10 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
             YANBENJO
           </Link>
           <span className="text-white/70 text-sm">Warung</span>
-          <form action={logout} className="ml-auto">
+          <span className="ml-auto">
+            <InstallButton />
+          </span>
+          <form action={logout}>
             <button className="text-sm font-semibold text-white/90 hover:text-white">Keluar</button>
           </form>
         </div>

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { MenuForm } from "@/components/warung/MenuForm";
+import { DeleteMenuButton } from "@/components/warung/DeleteMenuButton";
 import { requireAdmin } from "@/server/auth";
 import { requestDb } from "@/server/request-db";
 import { listIngredients } from "@/server/ingredients";
@@ -33,6 +34,7 @@ export default async function EditMenuPage({ params }: PageProps<"/warung/menu/[
           composition: menu.breakdown.lines.map((l) => ({ ingredientId: l.ingredientId, quantity: l.quantity })),
         }}
       />
+      <DeleteMenuButton id={menu.id} name={menu.name} />
     </div>
   );
 }

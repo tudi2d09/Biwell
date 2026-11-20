@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { login } from "./actions";
+import { PasswordInput } from "@/components/PasswordInput";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, {});
@@ -22,12 +23,11 @@ export function LoginForm() {
       </label>
       <label className="grid gap-1">
         <span className="font-semibold">Password</span>
-        <input
+        <PasswordInput
           name="password"
-          type="password"
           autoComplete="current-password"
           required
-          className="rounded-xl border-2 border-garis bg-white px-4 py-3 text-lg focus:border-daun outline-none"
+          inputClassName="rounded-xl border-2 border-garis bg-white px-4 py-3 text-lg focus:border-daun outline-none"
         />
       </label>
       {state.error && (

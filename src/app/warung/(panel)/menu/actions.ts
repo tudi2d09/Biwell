@@ -5,7 +5,7 @@ import { getDb } from "@/db/client";
 import { requireAdmin } from "@/server/auth";
 import { UserError } from "@/server/errors";
 import { saveImage } from "@/server/images";
-import { createMenu, updateMenu } from "@/server/menus";
+import { createMenu, deleteMenu, updateMenu } from "@/server/menus";
 
 export type MenuFormResult = { error?: string };
 
@@ -40,6 +40,18 @@ export async function saveMenu(_prev: MenuFormResult, fd: FormData): Promise<Men
     if (err instanceof UserError) return { error: err.message };
     console.error(err);
     return { error: "Menu gagal disimpan. Coba lagi." };
+  }
+  redirect("/warung/menu");
+}
+
+export async function removeMenu(_prev: MenuFormResult, fd: FormData): Promise<MenuFormResult> {
+  try {
+    await requireAdmin();
+    await deleteMenu(await getDb(), Number(fd.get("id")));
+  } catch (err) {
+    if (err instanceof UserError) return { error: err.message };
+    console.error(err);
+    return { error: "Menu gagal dihapus. Coba lagi." };
   }
   redirect("/warung/menu");
 }

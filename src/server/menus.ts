@@ -1,6 +1,6 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, or } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { ingredients, menuIngredients, menus, type Menu } from "@/db/schema";
+import { images, ingredients, menuIngredients, menus, settings, type Menu } from "@/db/schema";
 import { calculateMenuPrice, isMenuAvailable, type PriceBreakdown } from "@/lib/pricing";
 import { assertUser, isFiniteNumber, UserError } from "./errors";
 import { imageUrl } from "./images";
@@ -118,6 +118,29 @@ export async function updateMenu(db: Db, id: number, input: MenuInput): Promise<
     await tx
       .insert(menuIngredients)
       .values(input.composition.map((c) => ({ menuId: id, ingredientId: c.ingredientId, quantity: c.quantity })));
+  });
+}
+
+/**
+ * Hapus menu beserta komposisinya. Riwayat pesanan tidak berubah karena
+ * item pesanan menyimpan nama dan harga menu saat dipesan.
+ * Foto menu ikut dihapus bila tidak dipakai menu lain, logo, atau QRIS.
+ */
+export async function deleteMenu(db: Db, id: number): Promise<void> {
+  const [menu] = await db.select().from(menus).where(eq(menus.id, id));
+  if (!menu) throw new UserError("Menu tidak ditemukan");
+  await db.transaction(async (tx) => {
+    await tx.delete(menus).where(eq(menus.id, id));
+    if (!menu.imageId) return;
+    const [otherMenu] = await tx
+      .select({ id: menus.id })
+      .from(menus)
+      .where(and(eq(menus.imageId, menu.imageId), ne(menus.id, id)));
+    const [inSettings] = await tx
+      .select({ id: settings.id })
+      .from(settings)
+      .where(or(eq(settings.logoImageId, menu.imageId), eq(settings.qrisImageId, menu.imageId)));
+    if (!otherMenu && !inSettings) await tx.delete(images).where(eq(images.id, menu.imageId));
   });
 }
 

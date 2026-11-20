@@ -65,6 +65,17 @@ Struk dicetak dari HP/tablet **Android** lewat aplikasi gratis **RawBT**.
 
 Cetak otomatis saat pesanan ditandai lunas bisa dinyalakan atau dimatikan di **Pengaturan**.
 
+## Memasang sebagai aplikasi (PWA)
+
+Aplikasi ini bisa dipasang ke layar utama HP seperti aplikasi biasa, dengan ikon YANBENJO dan tanpa bilah browser. Syaratnya aplikasi dibuka lewat alamat online (HTTPS).
+
+- **Android (Chrome):** buka alamat aplikasi, lalu ketuk menu ⋮ → **Instal aplikasi** / **Tambahkan ke layar utama**. Di halaman warung juga muncul tombol **Pasang aplikasi** di bagian atas.
+- **iPhone (Safari):** buka alamat aplikasi, ketuk tombol Bagikan → **Tambahkan ke Layar Utama**.
+
+Tekan lama ikon YANBENJO di Android untuk pintasan **Kasir** yang langsung membuka halaman pesanan masuk. Saat tidak ada internet, aplikasi menampilkan halaman "Tidak ada koneksi internet". Menu dan pesanan sengaja tidak disimpan offline agar selalu terbaru.
+
+Ikon dibuat oleh `scripts/generate-icons.tsx`. Jalankan `npx tsx scripts/generate-icons.tsx` bila desainnya diubah.
+
 ## QR code untuk meja
 
 Di **Pengaturan → QR code untuk pembeli**, unduh gambar QR code, cetak, lalu tempel di meja atau dinding. Pastikan `APP_URL` sudah berisi alamat online aplikasi.
