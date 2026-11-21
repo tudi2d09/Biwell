@@ -43,3 +43,6 @@ next-env.d.ts
 # lokal
 .data/
 !.env.example
+
+# kartu QR hasil cetak
+/qr/
