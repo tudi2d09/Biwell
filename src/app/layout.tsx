@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: "YANBENJO",
   description: "Pesan makanan di warung YANBENJO langsung dari HP.",
   applicationName: "YANBENJO",
+  // Aplikasi pembeli. Halaman /warung menimpanya dengan manifest kasir (src/app/warung/layout.tsx).
+  manifest: "/manifest.webmanifest",
+  icons: { apple: "/apple-icon.png" },
   // Saat dipasang ke layar utama iPhone: tampil seperti aplikasi, tanpa bilah Safari.
   appleWebApp: { capable: true, title: "YANBENJO", statusBarStyle: "default" },
 };

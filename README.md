@@ -67,14 +67,19 @@ Cetak otomatis saat pesanan ditandai lunas bisa dinyalakan atau dimatikan di **P
 
 ## Memasang sebagai aplikasi (PWA)
 
-Aplikasi ini bisa dipasang ke layar utama HP seperti aplikasi biasa, dengan ikon YANBENJO dan tanpa bilah browser. Syaratnya aplikasi dibuka lewat alamat online (HTTPS).
+Ada dua aplikasi terpisah yang bisa dipasang ke layar utama HP, tampil tanpa bilah browser. Keduanya bisa terpasang di HP yang sama. Syaratnya aplikasi dibuka lewat alamat online (HTTPS).
 
-- **Android (Chrome):** buka alamat aplikasi, lalu ketuk menu ⋮ → **Instal aplikasi** / **Tambahkan ke layar utama**. Di halaman warung juga muncul tombol **Pasang aplikasi** di bagian atas.
-- **iPhone (Safari):** buka alamat aplikasi, ketuk tombol Bagikan → **Tambahkan ke Layar Utama**.
+| Aplikasi | Ikon | Dipasang dari | Membuka |
+|---|---|---|---|
+| **YANBENJO** (pembeli) | hijau | beranda `/` | halaman pemesanan |
+| **YANBENJO Kasir** | kuning | halaman `/warung` | pesanan masuk (`/warung`) |
 
-Tekan lama ikon YANBENJO di Android untuk pintasan **Kasir** yang langsung membuka halaman pesanan masuk. Saat tidak ada internet, aplikasi menampilkan halaman "Tidak ada koneksi internet". Menu dan pesanan sengaja tidak disimpan offline agar selalu terbaru.
+- **Android (Chrome):** buka alamatnya, lalu ketuk menu ⋮ → **Instal aplikasi** / **Tambahkan ke layar utama**. Di halaman warung juga muncul tombol **Pasang aplikasi** di bagian atas. Tekan lama ikon Kasir untuk pintasan **Pesanan baru** dan **Stok**.
+- **iPhone (Safari):** buka alamatnya, ketuk tombol Bagikan → **Tambahkan ke Layar Utama**.
 
-Ikon dibuat oleh `scripts/generate-icons.tsx`. Jalankan `npx tsx scripts/generate-icons.tsx` bila desainnya diubah.
+Saat tidak ada internet, aplikasi menampilkan halaman "Tidak ada koneksi internet". Menu dan pesanan sengaja tidak disimpan offline agar selalu terbaru.
+
+Ikon dibuat oleh `scripts/generate-icons.tsx`. Jalankan `npx tsx scripts/generate-icons.tsx` bila desainnya diubah. Isi manifest ada di `src/lib/pwa-manifest.ts`.
 
 ## QR code untuk meja
 
