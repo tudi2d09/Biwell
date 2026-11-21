@@ -1,4 +1,5 @@
 import QRCode from "qrcode";
+import { SoundSettings } from "@/components/warung/SoundSettings";
 import { AccountForm, AccountList, ImageSetting, PasswordForm, ShopForm } from "@/components/warung/SettingsForms";
 import { requireAdmin } from "@/server/auth";
 import { requestDb } from "@/server/request-db";
@@ -8,9 +9,9 @@ import { listUsers } from "@/server/users";
 
 export const metadata = { title: "Pengaturan — YANBENJO" };
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl bg-white border border-garis p-5">
+    <section id={id} className="scroll-mt-4 rounded-2xl bg-white border border-garis p-5">
       <h2 className="mb-4 text-lg font-extrabold">{title}</h2>
       {children}
     </section>
@@ -30,6 +31,10 @@ export default async function SettingsPage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Section title="Warung dan struk">
           <ShopForm shopName={s.shopName} paperWidth={s.paperWidth} autoPrint={s.autoPrint} />
+        </Section>
+
+        <Section title="Suara notifikasi" id="suara">
+          <SoundSettings />
         </Section>
 
         <Section title="QR code untuk pembeli">

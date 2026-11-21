@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdminOrder } from "@/server/orders";
@@ -7,6 +8,7 @@ import { formatNumber, formatRupiah } from "@/lib/money";
 import { formatWibTime, wibDate } from "@/lib/dates";
 import { cancelOrderAction, finishOrder, payOrder, type OrderActionResult } from "@/app/warung/(panel)/actions";
 import { printReceipt, type PrintSettings } from "./print";
+import { audioUnlocked, playOrderSound, unlockAudio, useSoundPrefs } from "./order-sound";
 
 type Props = { initial: AdminOrder[]; date: string; settings: PrintSettings & { autoPrint: boolean } };
 type Tab = "MENUNGGU_BAYAR" | "LUNAS" | "LAINNYA";
@@ -22,27 +24,14 @@ function inTab(o: AdminOrder, tab: Tab) {
   return o.status === tab;
 }
 
-function beep() {
-  try {
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = 880;
-    gain.gain.setValueAtTime(0.25, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.5);
-  } catch {
-    /* suara tidak tersedia */
-  }
-}
-
 export function OrderBoard({ initial, date: initialDate, settings }: Props) {
   const [orders, setOrders] = useState(initial);
   const [date, setDate] = useState(initialDate);
   const [tab, setTab] = useState<Tab>("MENUNGGU_BAYAR");
-  const [sound, setSound] = useState(false);
+  const { prefs: sound, loaded: soundLoaded, save: saveSound } = useSoundPrefs();
+  // true bila suara nyala tapi browser belum mengizinkan (perlu satu ketukan di layar).
+  const [needTap, setNeedTap] = useState(false);
+  const soundRef = useRef(sound);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const [notice, setNotice] = useState<{ tone: "ok" | "warn" | "error"; text: string } | null>(null);
   const [paying, setPaying] = useState<AdminOrder | null>(null);
@@ -53,6 +42,30 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
   // Naik setiap kali kasir melakukan aksi; hasil polling yang dimulai sebelumnya dibuang.
   const actionSeq = useRef(0);
   const router = useRouter();
+
+  useEffect(() => {
+    soundRef.current = sound;
+  }, [sound]);
+
+  // Setelah halaman dimuat ulang, browser memblokir suara sampai layar disentuh sekali.
+  useEffect(() => {
+    if (!soundLoaded || !sound.enabled || sound.sound === "sendiri") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- status izin audio hanya bisa dibaca di browser
+    setNeedTap(!audioUnlocked());
+  }, [soundLoaded, sound.enabled, sound.sound]);
+
+  useEffect(() => {
+    const onTap = () => {
+      unlockAudio();
+      setNeedTap(false);
+    };
+    window.addEventListener("pointerdown", onTap);
+    window.addEventListener("keydown", onTap);
+    return () => {
+      window.removeEventListener("pointerdown", onTap);
+      window.removeEventListener("keydown", onTap);
+    };
+  }, []);
 
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
@@ -70,7 +83,8 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
       if (added.length > 0) {
         added.forEach((id) => known.current.add(id));
         setFresh((prev) => new Set([...prev, ...added]));
-        if (sound) beep();
+        const prefs = soundRef.current;
+        if (prefs.enabled) void playOrderSound(prefs).then((ok) => !ok && setNeedTap(true));
       }
       setDate(today);
       setOrders(data.orders);
@@ -79,7 +93,7 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
     } finally {
       inFlight.current = false;
     }
-  }, [sound, router]);
+  }, [router]);
 
   useEffect(() => {
     const t = setInterval(refresh, 5000);
@@ -136,17 +150,33 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
         <h1 className="text-2xl font-extrabold tracking-tight">
           Pesanan hari ini <span className="text-base font-semibold text-abu">{date.split("-").reverse().join("/")}</span>
         </h1>
-        <button
-          type="button"
-          onClick={() => {
-            setSound((s) => !s);
-            if (!sound) beep();
-          }}
-          className={`ml-auto rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${sound ? "border-daun bg-daun-muda text-daun-tua" : "border-garis bg-white"}`}
-        >
-          {sound ? "Suara pesanan baru: nyala" : "Aktifkan suara pesanan baru"}
-        </button>
+        <span className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={sound.enabled}
+            onClick={() => {
+              const enabled = !sound.enabled;
+              saveSound({ enabled });
+              if (enabled) {
+                unlockAudio();
+                void playOrderSound(sound);
+              }
+            }}
+            className={`rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${sound.enabled ? "border-daun bg-daun-muda text-daun-tua" : "border-garis bg-white"}`}
+          >
+            {sound.enabled ? "Suara pesanan baru: nyala" : "Aktifkan suara pesanan baru"}
+          </button>
+          <Link href="/warung/pengaturan#suara" className="text-sm font-semibold text-daun underline-offset-2 hover:underline">
+            Ganti suara
+          </Link>
+        </span>
       </div>
+
+      {sound.enabled && needTap && (
+        <p role="status" className="mt-3 rounded-xl bg-kunyit-muda px-4 py-3 font-semibold">
+          Ketuk di mana saja pada layar agar suara pesanan baru bisa berbunyi.
+        </p>
+      )}
 
       <div role="tablist" className="mt-4 flex gap-2 overflow-x-auto">
         {TABS.map((t) => {
