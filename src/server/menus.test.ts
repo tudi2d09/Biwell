@@ -78,7 +78,7 @@ describe("menu", () => {
   it("data publik hanya berisi field yang aman", async () => {
     await createMenu(db, base);
     const [m] = await listMenusForPublic(db);
-    expect(Object.keys(m).sort()).toEqual(["available", "category", "id", "imageUrl", "name", "price"]);
+    expect(Object.keys(m).sort()).toEqual(["available", "category", "description", "id", "imageUrl", "name", "price"]);
   });
 
   it("admin melihat rincian harga per bahan", async () => {
@@ -131,6 +131,31 @@ describe("menu", () => {
     const map = await getMenusForOrder(db, [id, 999]);
     expect(map.get(id)).toEqual({ name: "Nasi Ayam", price: 27000, available: true, active: true });
     expect(map.has(999)).toBe(false);
+  });
+});
+
+describe("deskripsi menu", () => {
+  it("deskripsi tersimpan (dirapikan) dan tampil untuk warung dan pembeli", async () => {
+    const id = await createMenu(db, { ...base, description: "  Ayam bakar bumbu bali  " });
+    expect((await getMenuForAdmin(db, id)).description).toBe("Ayam bakar bumbu bali");
+    expect((await listMenusForPublic(db))[0].description).toBe("Ayam bakar bumbu bali");
+  });
+
+  it("deskripsi boleh kosong", async () => {
+    const id = await createMenu(db, { ...base, description: "   " });
+    expect((await getMenuForAdmin(db, id)).description).toBeNull();
+    const id2 = await createMenu(db, { ...base, name: "Tanpa deskripsi" });
+    expect((await getMenuForAdmin(db, id2)).description).toBeNull();
+  });
+
+  it("deskripsi bisa diubah", async () => {
+    const id = await createMenu(db, { ...base, description: "Lama" });
+    await updateMenu(db, id, { ...base, description: "Baru" });
+    expect((await getMenuForAdmin(db, id)).description).toBe("Baru");
+  });
+
+  it("deskripsi lebih dari 200 karakter ditolak", async () => {
+    await expect(createMenu(db, { ...base, description: "a".repeat(201) })).rejects.toThrow("Deskripsi maksimal 200 karakter");
   });
 });
 

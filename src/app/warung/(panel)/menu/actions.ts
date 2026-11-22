@@ -30,6 +30,7 @@ export async function saveMenu(_prev: MenuFormResult, fd: FormData): Promise<Men
     const input = {
       name: String(fd.get("name") ?? ""),
       category: String(fd.get("category") ?? ""),
+      description: String(fd.get("description") ?? ""),
       imageId,
       active: fd.get("active") === "on",
       marginPercent: parseDecimal(fd.get("marginPercent")),

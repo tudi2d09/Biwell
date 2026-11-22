@@ -275,6 +275,7 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
                   )}
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold leading-snug">{m.name}</span>
+                    {m.description && <span className="text-sm leading-snug text-abu line-clamp-2">{m.description}</span>}
                     <span className="block tabular-nums text-abu">{formatRupiah(m.price)}</span>
                     {!m.available && <span className="mt-1 inline-block rounded bg-sambal-muda px-2 text-sm font-semibold text-sambal">Habis</span>}
                   </span>

@@ -86,6 +86,8 @@ export const menus = pgTable("menus", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   category: text("category"),
+  /** Deskripsi singkat untuk pembeli (opsional). */
+  description: text("description"),
   imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
   active: boolean("active").notNull().default(true),
   /** Margin menu (%) yang ditambahkan di atas HPP. */

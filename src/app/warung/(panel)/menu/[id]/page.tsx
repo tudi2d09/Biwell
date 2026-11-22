@@ -28,6 +28,7 @@ export default async function EditMenuPage({ params }: PageProps<"/warung/menu/[
           id: menu.id,
           name: menu.name,
           category: menu.category,
+          description: menu.description,
           imageId: menu.imageId,
           imageUrl: imageUrl(menu.imageId),
           active: menu.active,

@@ -8,6 +8,8 @@ import { imageUrl } from "./images";
 export type MenuInput = {
   name: string;
   category: string | null;
+  /** Deskripsi singkat untuk pembeli, opsional (maks 200 karakter). */
+  description?: string | null;
   imageId: string | null;
   active: boolean;
   /** Margin menu (%) di atas HPP. */
@@ -19,6 +21,7 @@ export type AdminMenu = {
   id: number;
   name: string;
   category: string | null;
+  description: string | null;
   imageId: string | null;
   active: boolean;
   available: boolean;
@@ -29,6 +32,7 @@ export type PublicMenu = {
   id: number;
   name: string;
   category: string | null;
+  description: string | null;
   imageUrl: string | null;
   price: number;
   available: boolean;
@@ -58,6 +62,7 @@ async function withPricing(db: Db, rows: Menu[]): Promise<AdminMenu[]> {
       id: m.id,
       name: m.name,
       category: m.category,
+      description: m.description,
       imageId: m.imageId,
       active: m.active,
       available: isMenuAvailable(lines),
@@ -74,6 +79,8 @@ async function validate(db: Db, input: MenuInput) {
   assertUser(name.length > 0 && name.length <= 60, "Nama menu wajib diisi (maks 60 karakter)");
   const category = input.category?.trim() || null;
   assertUser(!category || category.length <= 40, "Kategori maksimal 40 karakter");
+  const description = input.description?.trim() || null;
+  assertUser(!description || description.length <= 200, "Deskripsi maksimal 200 karakter");
   assertUser(
     isFiniteNumber(input.marginPercent) && input.marginPercent >= 0 && input.marginPercent <= 1000,
     "Margin harus angka 0 sampai 1000%",
@@ -90,15 +97,15 @@ async function validate(db: Db, input: MenuInput) {
     .from(ingredients)
     .where(inArray(ingredients.id, [...ids]));
   assertUser(found.length === ids.size, "Ada bahan yang tidak ditemukan");
-  return { name, category };
+  return { name, category, description };
 }
 
 export async function createMenu(db: Db, input: MenuInput): Promise<number> {
-  const { name, category } = await validate(db, input);
+  const { name, category, description } = await validate(db, input);
   return db.transaction(async (tx) => {
     const [row] = await tx
       .insert(menus)
-      .values({ name, category, imageId: input.imageId, active: input.active, marginPercent: input.marginPercent })
+      .values({ name, category, description, imageId: input.imageId, active: input.active, marginPercent: input.marginPercent })
       .returning({ id: menus.id });
     await tx
       .insert(menuIngredients)
@@ -110,11 +117,11 @@ export async function createMenu(db: Db, input: MenuInput): Promise<number> {
 export async function updateMenu(db: Db, id: number, input: MenuInput): Promise<void> {
   const [existing] = await db.select({ id: menus.id }).from(menus).where(eq(menus.id, id));
   if (!existing) throw new UserError("Menu tidak ditemukan");
-  const { name, category } = await validate(db, input);
+  const { name, category, description } = await validate(db, input);
   await db.transaction(async (tx) => {
     await tx
       .update(menus)
-      .set({ name, category, imageId: input.imageId, active: input.active, marginPercent: input.marginPercent })
+      .set({ name, category, description, imageId: input.imageId, active: input.active, marginPercent: input.marginPercent })
       .where(eq(menus.id, id));
     await tx.delete(menuIngredients).where(eq(menuIngredients.menuId, id));
     await tx
@@ -163,6 +170,7 @@ export async function listMenusForPublic(db: Db): Promise<PublicMenu[]> {
     id: m.id,
     name: m.name,
     category: m.category,
+    description: m.description,
     imageUrl: imageUrl(m.imageId),
     price: m.breakdown.price,
     available: m.available,

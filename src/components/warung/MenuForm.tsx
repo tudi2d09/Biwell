@@ -14,6 +14,7 @@ export type MenuInitial = {
   id: number;
   name: string;
   category: string | null;
+  description: string | null;
   imageUrl: string | null;
   imageId: string | null;
   active: boolean;
@@ -27,6 +28,7 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
   const [state, action, pending] = useActionState(saveMenu, {});
   const [name, setName] = useState(initial?.name ?? "");
   const [category, setCategory] = useState(initial?.category ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
   const [active, setActive] = useState(initial?.active ?? true);
   const [margin, setMargin] = useState(String(initial?.marginPercent ?? 10).replace(".", ","));
   const [rows, setRows] = useState<Array<{ key: number; ingredientId: number | ""; quantity: string }>>(
@@ -79,6 +81,21 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
             <option value="Minuman" />
             <option value="Tambahan" />
           </datalist>
+        </label>
+        <label className="grid gap-1">
+          <span className="font-semibold">
+            Deskripsi <span className="font-normal text-abu">(opsional)</span>
+          </span>
+          <textarea
+            name="description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={200}
+            rows={2}
+            placeholder="Contoh: Ayam bakar bumbu bali dengan sambal matah dan lalapan"
+            className={field}
+          />
+          <span className="text-sm text-abu">Tampil di bawah nama menu untuk pembeli. {description.length}/200</span>
         </label>
 
         <div className="grid gap-2">
