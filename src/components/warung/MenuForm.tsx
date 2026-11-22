@@ -9,7 +9,7 @@ import { parseDecimal } from "@/lib/parse";
 import { saveMenu } from "@/app/warung/(panel)/menu/actions";
 import { shrinkFileInput } from "./resize-image";
 
-export type IngredientOption = { id: number; name: string; unit: Unit; pricePerUnit: number; marginPercent: number };
+export type IngredientOption = { id: number; name: string; unit: Unit; pricePerUnit: number };
 export type MenuInitial = {
   id: number;
   name: string;
@@ -17,6 +17,7 @@ export type MenuInitial = {
   imageUrl: string | null;
   imageId: string | null;
   active: boolean;
+  marginPercent: number;
   composition: Array<{ ingredientId: number; quantity: number }>;
 };
 
@@ -27,6 +28,7 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
   const [name, setName] = useState(initial?.name ?? "");
   const [category, setCategory] = useState(initial?.category ?? "");
   const [active, setActive] = useState(initial?.active ?? true);
+  const [margin, setMargin] = useState(String(initial?.marginPercent ?? 10).replace(".", ","));
   const [rows, setRows] = useState<Array<{ key: number; ingredientId: number | ""; quantity: string }>>(
     initial?.composition.map((c, i) => ({ key: i, ingredientId: c.ingredientId, quantity: String(c.quantity).replace(".", ",") })) ?? [
       { key: 0, ingredientId: "", quantity: "" },
@@ -47,8 +49,10 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
   const valid = rows
     .map((r) => ({ ing: r.ingredientId === "" ? undefined : byId.get(r.ingredientId), qty: parseDecimal(r.quantity) }))
     .filter((r): r is { ing: IngredientOption; qty: number } => !!r.ing && r.qty > 0);
+  const marginNumber = parseDecimal(margin);
   const breakdown = calculateMenuPrice(
-    valid.map(({ ing, qty }) => ({ ingredientId: ing.id, name: ing.name, unit: ing.unit, quantity: qty, pricePerUnit: ing.pricePerUnit, marginPercent: ing.marginPercent })),
+    valid.map(({ ing, qty }) => ({ ingredientId: ing.id, name: ing.name, unit: ing.unit, quantity: qty, pricePerUnit: ing.pricePerUnit })),
+    Number.isFinite(marginNumber) && marginNumber >= 0 ? marginNumber : 0,
   );
   const used = new Set(rows.map((r) => r.ingredientId));
 
@@ -138,7 +142,7 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
                   aria-label="Bahan"
                   value={r.ingredientId}
                   onChange={(e) => update(r.key, { ingredientId: e.target.value === "" ? "" : Number(e.target.value) })}
-                  className={`${field} flex-1`}
+                  className={`${field} min-w-0 flex-1`}
                 >
                   <option value="">Pilih bahan</option>
                   {ingredients.map((i) => (
@@ -153,7 +157,7 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
                   value={r.quantity}
                   onChange={(e) => update(r.key, { quantity: e.target.value })}
                   placeholder="Takaran"
-                  className={`${field} w-28`}
+                  className="w-24 shrink-0 rounded-xl border-2 border-garis bg-white px-3 py-2 focus:border-daun outline-none"
                 />
                 <span className="w-12 self-center text-sm text-abu">{ing?.unit ?? ""}</span>
                 <button
@@ -191,8 +195,7 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
             <thead className="text-left text-abu">
               <tr>
                 <th className="font-semibold py-1">Bahan</th>
-                <th className="font-semibold text-right">Harga</th>
-                <th className="font-semibold text-right">+ margin</th>
+                <th className="font-semibold text-right">Biaya</th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
@@ -201,23 +204,44 @@ export function MenuForm({ ingredients, initial }: { ingredients: IngredientOpti
                   <td className="py-1.5">
                     {l.name}
                     <span className="block text-abu">
-                      {formatQuantity(l.quantity)} {l.unit}, {formatQuantity(l.marginPercent)}%
+                      {formatQuantity(l.quantity)} {l.unit} × {formatRupiah(l.pricePerUnit)}
                     </span>
                   </td>
                   <td className="text-right">{formatRupiah(Math.round(l.cost))}</td>
-                  <td className="text-right">{formatRupiah(Math.round(l.withMargin))}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 border-t border-garis pt-3 tabular-nums">
+        <dl className="mt-3 grid grid-cols-[1fr_auto] items-center gap-y-2 border-t border-garis pt-3 tabular-nums">
+          <dt className="font-semibold">HPP (harga pokok)</dt>
+          <dd className="text-right font-semibold">{formatRupiah(Math.round(breakdown.hpp))}</dd>
+          <dt>
+            <label htmlFor="marginPercent" className="font-semibold">
+              Margin
+            </label>
+            <span className="mt-1 flex items-center gap-1">
+              <input
+                id="marginPercent"
+                name="marginPercent"
+                inputMode="decimal"
+                required
+                value={margin}
+                onChange={(e) => setMargin(e.target.value)}
+                className="w-20 rounded-lg border-2 border-garis bg-white px-2 py-1 text-right focus:border-daun outline-none"
+              />
+              <span className="text-abu">% dari HPP</span>
+            </span>
+          </dt>
+          <dd className="text-right">+ {formatRupiah(Math.round(breakdown.marginAmount))}</dd>
           <dt className="text-abu">Sebelum dibulatkan</dt>
-          <dd className="text-right">{formatRupiah(Math.round(breakdown.subtotal))}</dd>
+          <dd className="text-right text-abu">{formatRupiah(Math.round(breakdown.priceBeforeRounding))}</dd>
           <dt className="text-lg font-bold">Harga jual</dt>
           <dd className="text-right text-2xl font-extrabold">{formatRupiah(breakdown.price)}</dd>
         </dl>
-        <p className="mt-1 text-xs text-abu">Dibulatkan ke atas ke kelipatan Rp1.000. Ikut berubah otomatis saat harga atau margin bahan diubah di Stok.</p>
+        <p className="mt-1 text-xs text-abu">
+          Harga jual = HPP + margin, dibulatkan ke atas ke kelipatan Rp1.000. HPP ikut berubah otomatis saat harga bahan diubah di Stok.
+        </p>
 
         {state.error && (
           <p role="alert" className="mt-4 rounded-xl bg-sambal-muda px-3 py-2 font-semibold text-sambal">

@@ -7,26 +7,30 @@ export type CompositionLine = {
   unit: Unit;
   quantity: number;
   pricePerUnit: number;
-  marginPercent: number;
 };
 
 export type PriceBreakdown = {
-  lines: Array<CompositionLine & { cost: number; withMargin: number }>;
-  /** Jumlah harga bahan + margin, sebelum dibulatkan. */
-  subtotal: number;
+  /** Biaya tiap bahan = takaran × harga per satuan. */
+  lines: Array<CompositionLine & { cost: number }>;
+  /** HPP (harga pokok penjualan) = jumlah biaya semua bahan. */
+  hpp: number;
+  /** Margin menu dalam persen. */
+  marginPercent: number;
+  /** Margin dalam rupiah = HPP × margin%. */
+  marginAmount: number;
+  /** HPP + margin, sebelum dibulatkan. */
+  priceBeforeRounding: number;
   /** Harga jual setelah dibulatkan ke atas ke kelipatan Rp1.000. */
   price: number;
 };
 
-/** Harga menu = Σ (takaran × harga per satuan × (1 + margin/100)), lalu dibulatkan ke atas ke Rp1.000. */
-export function calculateMenuPrice(lines: CompositionLine[]): PriceBreakdown {
-  const detailed = lines.map((l) => {
-    const cost = round2(l.quantity * l.pricePerUnit);
-    const withMargin = round2(cost * (1 + l.marginPercent / 100));
-    return { ...l, cost, withMargin };
-  });
-  const subtotal = round2(detailed.reduce((sum, l) => sum + l.withMargin, 0));
-  return { lines: detailed, subtotal, price: roundUpToThousand(subtotal) };
+/** Harga menu = HPP × (1 + margin menu / 100), lalu dibulatkan ke atas ke Rp1.000. */
+export function calculateMenuPrice(lines: CompositionLine[], marginPercent: number): PriceBreakdown {
+  const detailed = lines.map((l) => ({ ...l, cost: round2(l.quantity * l.pricePerUnit) }));
+  const hpp = round2(detailed.reduce((sum, l) => sum + l.cost, 0));
+  const marginAmount = round2((hpp * marginPercent) / 100);
+  const priceBeforeRounding = round2(hpp + marginAmount);
+  return { lines: detailed, hpp, marginPercent, marginAmount, priceBeforeRounding, price: roundUpToThousand(priceBeforeRounding) };
 }
 
 /** Menu tersedia bila punya bahan dan setiap bahan cukup untuk satu porsi. */

@@ -24,13 +24,14 @@ let base: MenuInput;
 
 beforeEach(async () => {
   db = await createTestDb();
-  ayamId = (await createIngredient(db, { name: "Ayam", unit: "gram", stock: 5000, pricePerUnit: 60, marginPercent: 10, lowStockThreshold: 1000 })).id;
-  nasiId = (await createIngredient(db, { name: "Nasi", unit: "gram", stock: 10000, pricePerUnit: 12, marginPercent: 10, lowStockThreshold: 1000 })).id;
+  ayamId = (await createIngredient(db, { name: "Ayam", unit: "gram", stock: 5000, pricePerUnit: 60, lowStockThreshold: 1000 })).id;
+  nasiId = (await createIngredient(db, { name: "Nasi", unit: "gram", stock: 10000, pricePerUnit: 12, lowStockThreshold: 1000 })).id;
   base = {
     name: "Nasi Ayam",
     category: "Makanan",
     imageId: null,
     active: true,
+    marginPercent: 10,
     composition: [
       { ingredientId: ayamId, quantity: 300 },
       { ingredientId: nasiId, quantity: 500 },
@@ -48,18 +49,17 @@ describe("menu", () => {
 
   it("perubahan harga bahan langsung mengubah harga menu", async () => {
     await createMenu(db, base);
-    await updateIngredient(db, ayamId, { name: "Ayam", unit: "gram", pricePerUnit: 70, marginPercent: 10, lowStockThreshold: 1000 });
+    await updateIngredient(db, ayamId, { name: "Ayam", unit: "gram", pricePerUnit: 70, lowStockThreshold: 1000 });
+    // HPP 300×70 + 500×12 = 27.000; +10% = 29.700 → 30.000
     expect((await listMenusForPublic(db))[0].price).toBe(30000);
   });
 
-  it("perubahan margin bahan langsung mengubah harga menu", async () => {
-    await createMenu(db, base);
-    await updateIngredient(db, nasiId, { name: "Nasi", unit: "gram", pricePerUnit: 12, marginPercent: 20, lowStockThreshold: 1000 });
-    // 19.800 + 7.200 = 27.000
-    expect((await listMenusForPublic(db))[0].price).toBe(27000);
-    await updateIngredient(db, nasiId, { name: "Nasi", unit: "gram", pricePerUnit: 12, marginPercent: 30, lowStockThreshold: 1000 });
-    // 19.800 + 7.800 = 27.600 → 28.000
-    expect((await listMenusForPublic(db))[0].price).toBe(28000);
+  it("margin diatur per menu dan dihitung dari HPP", async () => {
+    const id = await createMenu(db, { ...base, marginPercent: 33 });
+    // HPP 24.000; +33% = 31.920 → 32.000
+    expect((await listMenusForPublic(db))[0].price).toBe(32000);
+    await updateMenu(db, id, { ...base, marginPercent: 0 });
+    expect((await listMenusForPublic(db))[0].price).toBe(24000);
   });
 
   it("menu habis bila stok bahan kurang dari satu porsi", async () => {
@@ -84,11 +84,14 @@ describe("menu", () => {
   it("admin melihat rincian harga per bahan", async () => {
     const id = await createMenu(db, base);
     const m = await getMenuForAdmin(db, id);
-    expect(m.breakdown.subtotal).toBe(26400);
-    expect(m.breakdown.lines.map((l) => [l.name, l.withMargin])).toEqual([
-      ["Ayam", 19800],
-      ["Nasi", 6600],
+    expect(m.breakdown.lines.map((l) => [l.name, l.cost])).toEqual([
+      ["Ayam", 18000],
+      ["Nasi", 6000],
     ]);
+    expect(m.breakdown.hpp).toBe(24000);
+    expect(m.breakdown.marginPercent).toBe(10);
+    expect(m.breakdown.marginAmount).toBe(2400);
+    expect(m.breakdown.price).toBe(27000);
   });
 
   it.each([
@@ -96,6 +99,8 @@ describe("menu", () => {
     ["komposisi kosong", { composition: [] }],
     ["takaran 0", { composition: [{ ingredientId: 0, quantity: 0 }] }],
     ["bahan tidak ada", { composition: [{ ingredientId: 9999, quantity: 1 }] }],
+    ["margin negatif", { marginPercent: -1 }],
+    ["margin bukan angka", { marginPercent: Number.NaN }],
   ])("validasi: %s ditolak", async (_label, patch) => {
     const input = { ...base, ...patch } as MenuInput;
     if (_label === "takaran 0") input.composition = [{ ingredientId: ayamId, quantity: 0 }];
@@ -118,7 +123,7 @@ describe("menu", () => {
     const m = await getMenuForAdmin(db, id);
     expect(m.name).toBe("Ayam Saja");
     expect(m.breakdown.lines.map((l) => l.name)).toEqual(["Ayam"]);
-    expect(m.breakdown.price).toBe(7000); // 6.600 → 7.000
+    expect(m.breakdown.price).toBe(7000); // HPP 6.000 + 10% = 6.600 → 7.000
   });
 
   it("getMenusForOrder memberi harga, status aktif, dan ketersediaan", async () => {

@@ -24,6 +24,6 @@ describe("schema database", () => {
     });
     const [row] = await db.select().from(ingredients);
     expect(row.stock).toBe(1.5);
-    expect(row.marginPercent).toBe(10);
+    expect(row.legacyMarginPercent).toBe(10);
   });
 });

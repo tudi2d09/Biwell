@@ -5,7 +5,7 @@ Aplikasi pemesanan dan kasir untuk warung makan YANBENJO.
 - **Pembeli** scan QR code, memilih makan di tempat atau dibungkus, memesan menu, lalu memilih bayar Cash atau QRIS. Nomor pesanan dan statusnya tampil di HP pembeli.
 - **Warung** (wajib login) menerima pesanan, menandai lunas, mencetak struk ke printer Bluetooth, membuat pesanan manual, serta mengelola stok, menu, riwayat pembayaran, dan laporan.
 
-Harga menu dihitung otomatis dari bahan: `takaran × harga per satuan × (1 + margin bahan)`, dijumlahkan, lalu dibulatkan ke atas ke kelipatan Rp1.000. Rincian lengkapnya ada di [dokumen desain](docs/superpowers/specs/2026-11-17-kasir-warung-design.md).
+Harga menu dihitung otomatis: **HPP** (harga pokok penjualan) = jumlah `takaran × harga per satuan` semua bahan; **harga jual** = `HPP × (1 + margin menu)`, dibulatkan ke atas ke kelipatan Rp1.000. Harga bahan diatur di **Stok**, margin diatur di tiap **Menu**. Rincian lengkapnya ada di [dokumen desain](docs/superpowers/specs/2026-11-17-kasir-warung-design.md).
 
 ## Menjalankan di komputer sendiri
 

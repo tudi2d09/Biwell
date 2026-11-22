@@ -25,7 +25,6 @@ function IngredientForm({ initial, onDone }: { initial?: Row; onDone: () => void
     name: initial?.name ?? "",
     stock: "",
     pricePerUnit: num(initial?.pricePerUnit),
-    marginPercent: num(initial?.marginPercent ?? 10),
     lowStockThreshold: num(initial?.lowStockThreshold),
   });
   const bind = (key: keyof typeof v) => ({
@@ -60,10 +59,6 @@ function IngredientForm({ initial, onDone }: { initial?: Row; onDone: () => void
       <label className="grid gap-1">
         <span className="font-semibold">Harga per {unit} (Rp)</span>
         <input {...bind("pricePerUnit")} inputMode="decimal" required className={input} />
-      </label>
-      <label className="grid gap-1">
-        <span className="font-semibold">Margin (%)</span>
-        <input {...bind("marginPercent")} inputMode="decimal" required className={input} />
       </label>
       <label className="grid gap-1">
         <span className="font-semibold">Batas peringatan stok ({unit})</span>
@@ -142,7 +137,7 @@ export function IngredientManager({ rows }: { rows: Row[] }) {
           </button>
         )}
       </div>
-      <p className="mt-1 text-abu">Harga dan margin di sini menentukan harga semua menu yang memakai bahan tersebut.</p>
+      <p className="mt-1 text-abu">Harga per satuan di sini menjadi HPP (harga pokok) semua menu yang memakai bahan tersebut. Margin diatur di tiap menu.</p>
 
       {adding && (
         <div className="mt-4">
@@ -167,7 +162,7 @@ export function IngredientManager({ rows }: { rows: Row[] }) {
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-abu">
-                  {formatRupiah(r.pricePerUnit)} per {r.unit}, margin {formatQuantity(r.marginPercent)}%, peringatan di {formatQuantity(r.lowStockThreshold)} {r.unit}
+                  {formatRupiah(r.pricePerUnit)} per {r.unit}, peringatan di {formatQuantity(r.lowStockThreshold)} {r.unit}
                 </p>
                 {open?.id === r.id && open.what !== "ubah" ? (
                   <StockForm row={r} mode={open.what} onDone={close} />

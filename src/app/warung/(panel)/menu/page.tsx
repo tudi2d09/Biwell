@@ -3,7 +3,7 @@ import { requireAdmin } from "@/server/auth";
 import { requestDb } from "@/server/request-db";
 import { listMenusForAdmin } from "@/server/menus";
 import { imageUrl } from "@/server/images";
-import { formatRupiah } from "@/lib/money";
+import { formatQuantity, formatRupiah } from "@/lib/money";
 
 export const metadata = { title: "Menu — YANBENJO" };
 
@@ -38,7 +38,7 @@ export default async function MenuListPage() {
                   <span className="flex-1 min-w-0">
                     <span className="block font-bold truncate">{m.name}</span>
                     <span className="block text-sm text-abu">
-                      {m.category ?? "Tanpa kategori"}, {m.breakdown.lines.length} bahan
+                      {m.category ?? "Tanpa kategori"}, HPP {formatRupiah(Math.round(m.breakdown.hpp))}, margin {formatQuantity(m.breakdown.marginPercent)}%
                     </span>
                   </span>
                   <span className="text-right">

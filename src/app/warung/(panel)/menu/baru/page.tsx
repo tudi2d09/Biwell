@@ -12,7 +12,7 @@ export default async function NewMenuPage() {
     <div className="px-4 py-4">
       <h1 className="mb-4 text-2xl font-extrabold tracking-tight">Tambah menu</h1>
       <MenuForm
-        ingredients={ingredients.map(({ id, name, unit, pricePerUnit, marginPercent }) => ({ id, name, unit, pricePerUnit, marginPercent }))}
+        ingredients={ingredients.map(({ id, name, unit, pricePerUnit }) => ({ id, name, unit, pricePerUnit }))}
       />
     </div>
   );

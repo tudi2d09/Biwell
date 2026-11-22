@@ -5,6 +5,7 @@ import { getDb } from "@/db/client";
 import { requireAdmin } from "@/server/auth";
 import { UserError } from "@/server/errors";
 import { saveImage } from "@/server/images";
+import { parseDecimal } from "@/lib/parse";
 import { createMenu, deleteMenu, updateMenu } from "@/server/menus";
 
 export type MenuFormResult = { error?: string };
@@ -31,6 +32,7 @@ export async function saveMenu(_prev: MenuFormResult, fd: FormData): Promise<Men
       category: String(fd.get("category") ?? ""),
       imageId,
       active: fd.get("active") === "on",
+      marginPercent: parseDecimal(fd.get("marginPercent")),
       composition,
     };
     const id = Number(fd.get("id") ?? 0);

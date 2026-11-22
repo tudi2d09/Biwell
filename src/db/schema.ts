@@ -69,7 +69,8 @@ export const ingredients = pgTable("ingredients", {
   unit: ingredientUnit("unit").notNull(),
   stock: numeric("stock", { precision: 14, scale: 3, mode: "number" }).notNull(),
   pricePerUnit: numeric("price_per_unit", { precision: 14, scale: 4, mode: "number" }).notNull(),
-  marginPercent: numeric("margin_percent", { precision: 6, scale: 2, mode: "number" })
+  /** Tidak dipakai lagi sejak margin pindah ke menu (2026-11-22). Dibiarkan agar migrasi aman tanpa downtime. */
+  legacyMarginPercent: numeric("margin_percent", { precision: 6, scale: 2, mode: "number" })
     .notNull()
     .default(10),
   lowStockThreshold: numeric("low_stock_threshold", {
@@ -87,6 +88,10 @@ export const menus = pgTable("menus", {
   category: text("category"),
   imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
   active: boolean("active").notNull().default(true),
+  /** Margin menu (%) yang ditambahkan di atas HPP. */
+  marginPercent: numeric("margin_percent", { precision: 6, scale: 2, mode: "number" })
+    .notNull()
+    .default(10),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -10,6 +10,8 @@ export type MenuInput = {
   category: string | null;
   imageId: string | null;
   active: boolean;
+  /** Margin menu (%) di atas HPP. */
+  marginPercent: number;
   composition: Array<{ ingredientId: number; quantity: number }>;
 };
 
@@ -43,7 +45,6 @@ async function withPricing(db: Db, rows: Menu[]): Promise<AdminMenu[]> {
       name: ingredients.name,
       unit: ingredients.unit,
       pricePerUnit: ingredients.pricePerUnit,
-      marginPercent: ingredients.marginPercent,
       stock: ingredients.stock,
     })
     .from(menuIngredients)
@@ -61,14 +62,8 @@ async function withPricing(db: Db, rows: Menu[]): Promise<AdminMenu[]> {
       active: m.active,
       available: isMenuAvailable(lines),
       breakdown: calculateMenuPrice(
-        lines.map(({ ingredientId, name, unit, quantity, pricePerUnit, marginPercent }) => ({
-          ingredientId,
-          name,
-          unit,
-          quantity,
-          pricePerUnit,
-          marginPercent,
-        })),
+        lines.map(({ ingredientId, name, unit, quantity, pricePerUnit }) => ({ ingredientId, name, unit, quantity, pricePerUnit })),
+        m.marginPercent,
       ),
     };
   });
@@ -79,6 +74,10 @@ async function validate(db: Db, input: MenuInput) {
   assertUser(name.length > 0 && name.length <= 60, "Nama menu wajib diisi (maks 60 karakter)");
   const category = input.category?.trim() || null;
   assertUser(!category || category.length <= 40, "Kategori maksimal 40 karakter");
+  assertUser(
+    isFiniteNumber(input.marginPercent) && input.marginPercent >= 0 && input.marginPercent <= 1000,
+    "Margin harus angka 0 sampai 1000%",
+  );
   assertUser(Array.isArray(input.composition) && input.composition.length > 0, "Menu harus punya minimal satu bahan");
   const ids = new Set<number>();
   for (const c of input.composition) {
@@ -99,7 +98,7 @@ export async function createMenu(db: Db, input: MenuInput): Promise<number> {
   return db.transaction(async (tx) => {
     const [row] = await tx
       .insert(menus)
-      .values({ name, category, imageId: input.imageId, active: input.active })
+      .values({ name, category, imageId: input.imageId, active: input.active, marginPercent: input.marginPercent })
       .returning({ id: menus.id });
     await tx
       .insert(menuIngredients)
@@ -113,7 +112,10 @@ export async function updateMenu(db: Db, id: number, input: MenuInput): Promise<
   if (!existing) throw new UserError("Menu tidak ditemukan");
   const { name, category } = await validate(db, input);
   await db.transaction(async (tx) => {
-    await tx.update(menus).set({ name, category, imageId: input.imageId, active: input.active }).where(eq(menus.id, id));
+    await tx
+      .update(menus)
+      .set({ name, category, imageId: input.imageId, active: input.active, marginPercent: input.marginPercent })
+      .where(eq(menus.id, id));
     await tx.delete(menuIngredients).where(eq(menuIngredients.menuId, id));
     await tx
       .insert(menuIngredients)

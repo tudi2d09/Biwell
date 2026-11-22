@@ -70,39 +70,42 @@ Setiap bahan punya:
 - **Nama**: misalnya Ayam, Nasi, Telur, Minyak.
 - **Satuan**: dipilih dari gram, kg, ml, liter, butir, pcs.
 - **Jumlah stok**: angka desimal dalam satuan tersebut.
-- **Harga per satuan**: bisa diubah.
-- **Margin (%)**: default 10, bisa diubah per bahan.
+- **Harga per satuan**: bisa diubah. Menjadi dasar HPP menu.
 - **Batas peringatan stok**: angka pasti dalam satuan bahan itu (contoh: Ayam 2.000 gram, Telur 30 butir). Diisi saat menambahkan bahan baru dan bisa diubah kapan saja.
 
 Fitur:
 - Tambah, ubah, dan hapus bahan. Bahan yang masih dipakai di menu tidak bisa dihapus.
 - **Tambah stok** (restock) dan **koreksi stok** (stok opname).
-- Setiap perubahan harga atau margin **langsung mengubah harga semua menu** yang memakai bahan itu.
+- Setiap perubahan harga bahan **langsung mengubah HPP dan harga semua menu** yang memakai bahan itu.
 - Peringatan **"Stok menipis, segera restok"** saat jumlah stok sama dengan atau di bawah batas peringatan bahan itu. Bahan yang menipis ditandai di halaman Stok dan muncul sebagai pemberitahuan di halaman utama warung.
 
 ## 6. Menu dan perhitungan harga
 
 ### 6.1 Kelola menu (hanya warung)
-- **Tambah menu**: nama, foto, kategori opsional, lalu **komposisi** (pilih bahan + takaran dalam satuan bahan itu, contoh: Ayam 300 gram, Nasi 500 gram).
+- **Tambah menu**: nama, foto, kategori opsional, **komposisi** (pilih bahan + takaran dalam satuan bahan itu, contoh: Ayam 300 gram, Nasi 500 gram), dan **margin (%)** menu (default 10).
 - Ubah nama, foto, komposisi. Aktif/nonaktifkan menu (menu nonaktif tidak tampil untuk pembeli).
 - Saat mengisi komposisi, harga dihitung dan ditampilkan langsung beserta rinciannya.
 
 ### 6.2 Rumus harga
-Harga dihitung per bahan, masing-masing ditambah margin bahan itu:
+*(Diubah 2026-11-22: margin pindah dari bahan ke menu.)*
 
 ```
-harga bahan dalam menu = takaran × harga per satuan × (1 + margin bahan / 100)
-harga menu             = jumlah semua harga bahan dalam menu, lalu dibulatkan ke atas ke kelipatan Rp1.000
+HPP (harga pokok penjualan) = jumlah (takaran × harga per satuan) semua bahan dalam menu
+harga menu                  = HPP × (1 + margin menu / 100), lalu dibulatkan ke atas ke kelipatan Rp1.000
 ```
 
-Contoh (ayam Rp60/gram, nasi Rp12/gram, margin 10%):
+Contoh (ayam Rp60/gram, nasi Rp12/gram, margin menu 10%):
 
-| Bahan | Takaran | Harga bahan | + margin | Subtotal |
-|---|---|---|---|---|
-| Ayam | 300 g | Rp18.000 | 10% | Rp19.800 |
-| Nasi | 500 g | Rp6.000 | 10% | Rp6.600 |
-| **Total sebelum dibulatkan** | | | | Rp26.400 |
-| **Harga menu** | | | | **Rp27.000** |
+| | Takaran | Biaya |
+|---|---|---|
+| Ayam | 300 g × Rp60 | Rp18.000 |
+| Nasi | 500 g × Rp12 | Rp6.000 |
+| **HPP** | | **Rp24.000** |
+| Margin 10% | | + Rp2.400 |
+| Sebelum dibulatkan | | Rp26.400 |
+| **Harga menu** | | **Rp27.000** |
+
+Menu yang dibuat sebelum perubahan ini mendapat margin menu yang setara dengan margin per bahan lamanya, sehingga harganya tidak berubah.
 
 - **Pembulatan**: selalu ke atas ke kelipatan Rp1.000. Contoh: Rp15.100 → Rp16.000; Rp15.000 tetap Rp15.000. Rincian sebelum dibulatkan tetap ditampilkan untuk warung.
 - Uang disimpan sebagai bilangan bulat rupiah. Perhitungan antara memakai desimal, dan pembulatan hanya di akhir.

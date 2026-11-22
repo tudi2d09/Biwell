@@ -30,7 +30,6 @@ export async function saveIngredient(_prev: FormResult, fd: FormData): Promise<F
       name: String(fd.get("name") ?? ""),
       unit: String(fd.get("unit") ?? "") as Unit,
       pricePerUnit: parseDecimal(fd.get("pricePerUnit")),
-      marginPercent: parseDecimal(fd.get("marginPercent")),
       lowStockThreshold: parseDecimal(fd.get("lowStockThreshold")),
     };
     const id = Number(fd.get("id") ?? 0);

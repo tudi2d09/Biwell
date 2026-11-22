@@ -23,7 +23,7 @@ export default async function EditMenuPage({ params }: PageProps<"/warung/menu/[
     <div className="px-4 py-4">
       <h1 className="mb-4 text-2xl font-extrabold tracking-tight">Ubah {menu.name}</h1>
       <MenuForm
-        ingredients={ingredients.map(({ id, name, unit, pricePerUnit, marginPercent }) => ({ id, name, unit, pricePerUnit, marginPercent }))}
+        ingredients={ingredients.map(({ id, name, unit, pricePerUnit }) => ({ id, name, unit, pricePerUnit }))}
         initial={{
           id: menu.id,
           name: menu.name,
@@ -31,6 +31,7 @@ export default async function EditMenuPage({ params }: PageProps<"/warung/menu/[
           imageId: menu.imageId,
           imageUrl: imageUrl(menu.imageId),
           active: menu.active,
+          marginPercent: menu.breakdown.marginPercent,
           composition: menu.breakdown.lines.map((l) => ({ ingredientId: l.ingredientId, quantity: l.quantity })),
         }}
       />

@@ -28,13 +28,14 @@ async function stockOf(name: string) {
 
 beforeEach(async () => {
   db = await createTestDb();
-  ayamId = (await createIngredient(db, { name: "Ayam", unit: "gram", stock: 5000, pricePerUnit: 60, marginPercent: 10, lowStockThreshold: 1000 })).id;
-  const nasiId = (await createIngredient(db, { name: "Nasi", unit: "gram", stock: 10000, pricePerUnit: 12, marginPercent: 10, lowStockThreshold: 1000 })).id;
+  ayamId = (await createIngredient(db, { name: "Ayam", unit: "gram", stock: 5000, pricePerUnit: 60, lowStockThreshold: 1000 })).id;
+  const nasiId = (await createIngredient(db, { name: "Nasi", unit: "gram", stock: 10000, pricePerUnit: 12, lowStockThreshold: 1000 })).id;
   menuId = await createMenu(db, {
     name: "Nasi Ayam",
     category: null,
     imageId: null,
     active: true,
+    marginPercent: 10,
     composition: [
       { ingredientId: ayamId, quantity: 300 },
       { ingredientId: nasiId, quantity: 500 },
@@ -103,7 +104,7 @@ describe("membuat pesanan", () => {
   });
 
   it("menu nonaktif ditolak", async () => {
-    const off = await createMenu(db, { name: "Off", category: null, imageId: null, active: false, composition: [{ ingredientId: ayamId, quantity: 1 }] });
+    const off = await createMenu(db, { name: "Off", category: null, imageId: null, active: false, marginPercent: 10, composition: [{ ingredientId: ayamId, quantity: 1 }] });
     await expect(createOrder(db, { ...input, items: [{ menuId: off, quantity: 1 }] }, NOW)).rejects.toThrow(UserError);
   });
 

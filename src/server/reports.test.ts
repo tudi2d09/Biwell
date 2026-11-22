@@ -26,9 +26,9 @@ async function paidOrder(menuId: number, qty: number, method: "CASH" | "QRIS", p
 
 beforeEach(async () => {
   db = await createTestDb();
-  const bahan = (await createIngredient(db, { name: "Bahan", unit: "gram", stock: 1_000_000, pricePerUnit: 1, marginPercent: 0, lowStockThreshold: 0 })).id;
+  const bahan = (await createIngredient(db, { name: "Bahan", unit: "gram", stock: 1_000_000, pricePerUnit: 1, lowStockThreshold: 0 })).id;
   const mk = (name: string, qty: number) =>
-    createMenu(db, { name, category: null, imageId: null, active: true, composition: [{ ingredientId: bahan, quantity: qty }] });
+    createMenu(db, { name, category: null, imageId: null, active: true, marginPercent: 0, composition: [{ ingredientId: bahan, quantity: qty }] });
   nasiAyam = await mk("Nasi Ayam", 27000); // Rp27.000
   esTeh = await mk("Es Teh", 5000); // Rp5.000
   tempe = await mk("Tempe", 3000); // Rp3.000

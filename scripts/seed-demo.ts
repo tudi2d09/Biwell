@@ -28,7 +28,7 @@ async function main() {
   await getSettings(db);
   const existing = new Set((await listIngredients(db)).map((i) => i.name));
   for (const b of BAHAN) {
-    if (!existing.has(b.name)) await createIngredient(db, { ...b, marginPercent: 10 });
+    if (!existing.has(b.name)) await createIngredient(db, b);
   }
   const ids = new Map((await listIngredients(db)).map((i) => [i.name, i.id]));
   const menus = new Set((await listMenusForAdmin(db)).map((m) => m.name));
@@ -39,6 +39,7 @@ async function main() {
       category: m.category,
       imageId: null,
       active: true,
+      marginPercent: 10,
       composition: m.composition.map(([name, quantity]) => ({ ingredientId: ids.get(name)!, quantity })),
     });
   }

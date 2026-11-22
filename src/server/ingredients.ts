@@ -8,7 +8,6 @@ export type IngredientInput = {
   unit: Unit;
   stock: number;
   pricePerUnit: number;
-  marginPercent: number;
   lowStockThreshold: number;
 };
 
@@ -24,7 +23,6 @@ async function validate(db: Db, input: Omit<IngredientInput, "stock">, exceptId?
   assertUser(name.length > 0 && name.length <= 60, "Nama bahan wajib diisi (maks 60 karakter)");
   assertUser((UNITS as readonly string[]).includes(input.unit), "Satuan tidak dikenal");
   nonNegative(input.pricePerUnit, "Harga per satuan");
-  nonNegative(input.marginPercent, "Margin");
   nonNegative(input.lowStockThreshold, "Batas peringatan stok");
   const dup = await db
     .select({ id: ingredients.id })
@@ -50,7 +48,6 @@ export async function createIngredient(db: Db, input: IngredientInput): Promise<
       unit: input.unit,
       stock,
       pricePerUnit: input.pricePerUnit,
-      marginPercent: input.marginPercent,
       lowStockThreshold: input.lowStockThreshold,
     })
     .returning();
@@ -72,7 +69,6 @@ export async function updateIngredient(db: Db, id: number, input: Omit<Ingredien
       name,
       unit: input.unit,
       pricePerUnit: input.pricePerUnit,
-      marginPercent: input.marginPercent,
       lowStockThreshold: input.lowStockThreshold,
       updatedAt: new Date(),
     })
