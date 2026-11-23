@@ -54,6 +54,15 @@ Untuk mencoba dari HP di jaringan Wi-Fi yang sama, buka `http://<IP-komputer>:30
    ```
 5. Buka `APP_URL/warung`, login, lalu isi stok, menu, dan gambar QRIS di **Pengaturan**.
 
+## Buka/tutup warung
+
+Di halaman **Pesanan** (warung) ada tombol **Tutup warung / Buka warung**. Saat tutup, pembeli yang membuka aplikasi melihat emotikon sedih dengan pesan:
+
+- **"Maaf kak, tolong pesan saat kami buka besok ya"**: masih di hari yang sama dengan saat warung ditutup.
+- **"Maaf kak, kami sebentar lagi siap"**: sudah berganti hari (WIB) sejak ditutup.
+
+Pesanan pembeli ditolak server selama tutup. Kasir tetap bisa membuat pesanan manual.
+
 ## Menyiapkan HP kasir dan printer iWare
 
 Struk dicetak dari HP/tablet **Android** lewat aplikasi gratis **RawBT**.
@@ -63,7 +72,12 @@ Struk dicetak dari HP/tablet **Android** lewat aplikasi gratis **RawBT**.
 3. Di Chrome Android, login ke halaman warung. Atur lebar kertas yang sama di **Pengaturan**.
 4. Tekan **Cetak** pada pesanan. Saat pertama kali, Android akan menanyakan aplikasi pembuka. Pilih RawBT, lalu centang "selalu".
 
-Cetak otomatis saat pesanan ditandai lunas bisa dinyalakan atau dimatikan di **Pengaturan**.
+Waktu cetak otomatis:
+
+- **Cetak struk otomatis saat pesanan masuk** (saklar di halaman Pesanan, per perangkat): struk dicetak begitu pesanan masuk, dan tidak dicetak lagi saat Lunas. Nyalakan hanya di HP yang tersambung ke printer.
+- Bila saklar itu mati, struk dicetak saat pesanan ditandai **Lunas** (bisa dimatikan di **Pengaturan**).
+
+Chrome Android kadang memblokir pembukaan RawBT tanpa ketukan layar. Bila struk tidak keluar, ketuk tombol **Cetak** yang muncul di banner.
 
 ## Memasang sebagai aplikasi (PWA)
 

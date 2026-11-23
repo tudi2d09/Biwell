@@ -13,7 +13,7 @@ import {
   markOrderPaid,
   type CreateOrderInput,
 } from "./orders";
-import { updateSettings } from "./settings";
+import { setShopOpen, updateSettings } from "./settings";
 import { saveImage } from "./images";
 
 let db: Db;
@@ -207,5 +207,23 @@ describe("pesanan publik", () => {
     await updateSettings(db, { qrisImageId: imgId });
     const { publicToken } = await createOrder(db, { ...input, paymentMethod: "QRIS" }, NOW);
     expect((await getPublicOrder(db, publicToken))!.qrisImageUrl).toBe(`/api/gambar/${imgId}`);
+  });
+});
+
+describe("warung tutup", () => {
+  it("pesanan pembeli ditolak saat warung tutup", async () => {
+    await setShopOpen(db, false, NOW);
+    await expect(createOrder(db, input, NOW)).rejects.toThrow("Maaf kak, warung sedang tutup");
+  });
+
+  it("kasir tetap bisa membuat pesanan manual saat tutup", async () => {
+    await setShopOpen(db, false, NOW);
+    expect((await createOrder(db, { ...input, source: "KASIR" }, NOW)).number).toBe("#001");
+  });
+
+  it("pesanan pembeli diterima lagi setelah warung dibuka", async () => {
+    await setShopOpen(db, false, NOW);
+    await setShopOpen(db, true, NOW);
+    expect((await createOrder(db, input, NOW)).number).toBe("#001");
   });
 });

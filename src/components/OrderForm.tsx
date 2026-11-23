@@ -4,8 +4,18 @@ import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import type { PublicMenu } from "@/server/menus";
 import { formatRupiah } from "@/lib/money";
+import { matchesSearch } from "@/lib/search";
+import { usePrintOnArrival } from "./warung/print-prefs";
 
-export type OrderFormState = { error?: string; success?: string; resetKey?: number; printUrl?: string };
+export type OrderFormState = {
+  error?: string;
+  success?: string;
+  resetKey?: number;
+  /** URL struk RawBT untuk pesanan yang baru disimpan (kasir). */
+  printUrl?: string;
+  /** true bila struk harus dicetak karena pesanan langsung lunas dan cetak otomatis Lunas aktif. */
+  printOnLunas?: boolean;
+};
 type ServiceType = "DINE_IN" | "TAKEAWAY";
 
 type Props = {
@@ -49,6 +59,8 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
   const [payment, setPayment] = useState<"CASH" | "QRIS">("CASH");
   const [markPaid, setMarkPaid] = useState(true);
   const [cash, setCash] = useState("");
+  const [query, setQuery] = useState("");
+  const [printOnArrival] = usePrintOnArrival();
   // Field dikontrol agar tidak terhapus saat server menolak pesanan (React mereset form setelah aksi).
   const [customerName, setCustomerName] = useState("");
   const [note, setNote] = useState("");
@@ -69,9 +81,10 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
       setCustomerName("");
       setNote("");
       clearCart(mode);
-      if (state.printUrl) window.location.href = state.printUrl;
+      if (state.printUrl && (state.printOnLunas || printOnArrival)) window.location.href = state.printUrl;
     }
-  }, [state.resetKey, state.printUrl, mode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya dijalankan sekali per pesanan tersimpan (resetKey)
+  }, [state.resetKey]);
 
   function setQty(id: number, qty: number) {
     setCart((prev) => {
@@ -93,12 +106,12 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
 
   const groups = useMemo(() => {
     const map = new Map<string, PublicMenu[]>();
-    for (const m of menus) {
+    for (const m of menus.filter((m) => matchesSearch([m.name, m.description], query))) {
       const key = m.category ?? "Menu";
       map.set(key, [...(map.get(key) ?? []), m]);
     }
     return [...map];
-  }, [menus]);
+  }, [menus, query]);
 
   if (menus.length === 0) {
     return <p className="px-4 py-10 text-abu">Belum ada menu yang bisa dipesan. Tanyakan ke kasir, ya.</p>;
@@ -255,6 +268,31 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
           <Link href="/" className="text-daun font-semibold underline-offset-2 hover:underline">
             Ganti
           </Link>
+        </p>
+      )}
+      <div className="sticky top-0 z-10 bg-nasi px-4 pt-3 pb-2">
+        <label className="relative block">
+          <span className="sr-only">Cari menu</span>
+          <svg viewBox="0 0 24 24" aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-abu" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari menu, misalnya ayam bakar"
+            enterKeyHint="search"
+            className="w-full rounded-xl border-2 border-garis bg-white py-3 pl-10 pr-4 text-base focus:border-daun outline-none"
+          />
+        </label>
+      </div>
+      {groups.length === 0 && (
+        <p className="px-4 py-10 text-center text-abu">
+          Tidak ada menu yang cocok dengan &quot;{query.trim()}&quot;.{" "}
+          <button type="button" onClick={() => setQuery("")} className="font-semibold text-daun underline">
+            Tampilkan semua menu
+          </button>
         </p>
       )}
       {groups.map(([category, items]) => (

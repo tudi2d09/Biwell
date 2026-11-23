@@ -22,6 +22,13 @@
       "when": 1795329564568,
       "tag": "0002_deskripsi_menu",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795393964646,
+      "tag": "0003_buka_tutup",
+      "breakpoints": true
     }
   ]
 }

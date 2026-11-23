@@ -54,6 +54,10 @@ export const settings = pgTable("settings", {
   qrisImageId: uuid("qris_image_id").references(() => images.id, { onDelete: "set null" }),
   paperWidth: integer("paper_width").notNull().default(58),
   autoPrint: boolean("auto_print").notNull().default(true),
+  /** false = warung tutup: pembeli tidak bisa memesan. */
+  isOpen: boolean("is_open").notNull().default(true),
+  /** Waktu warung terakhir ditutup (untuk memilih pesan "buka besok" / "sebentar lagi siap"). */
+  closedAt: timestamp("closed_at", { withTimezone: true }),
 });
 
 export const users = pgTable("users", {

@@ -12,6 +12,17 @@ export async function getSettings(db: Db): Promise<Settings> {
   return again;
 }
 
+/** Buka atau tutup warung untuk pesanan pembeli. */
+export async function setShopOpen(db: Db, open: boolean, now: Date = new Date()): Promise<Settings> {
+  await getSettings(db);
+  const [row] = await db
+    .update(settings)
+    .set({ isOpen: open, closedAt: open ? null : now })
+    .where(eq(settings.id, 1))
+    .returning();
+  return row;
+}
+
 export async function updateSettings(db: Db, patch: Partial<Omit<Settings, "id">>): Promise<Settings> {
   if (patch.paperWidth !== undefined) {
     assertUser(patch.paperWidth === 58 || patch.paperWidth === 80, "Lebar kertas harus 58 mm atau 80 mm");

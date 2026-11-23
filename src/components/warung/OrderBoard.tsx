@@ -9,6 +9,7 @@ import { formatWibTime, wibDate } from "@/lib/dates";
 import { cancelOrderAction, finishOrder, payOrder, type OrderActionResult } from "@/app/warung/(panel)/actions";
 import { printReceipt, type PrintSettings } from "./print";
 import { audioUnlocked, playOrderSound, unlockAudio, useSoundPrefs } from "./order-sound";
+import { usePrintOnArrival } from "./print-prefs";
 
 type Props = { initial: AdminOrder[]; date: string; settings: PrintSettings & { autoPrint: boolean } };
 type Tab = "MENUNGGU_BAYAR" | "LUNAS" | "LAINNYA";
@@ -32,6 +33,11 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
   // true bila suara nyala tapi browser belum mengizinkan (perlu satu ketukan di layar).
   const [needTap, setNeedTap] = useState(false);
   const soundRef = useRef(sound);
+  const [printOnArrival, setPrintOnArrival] = usePrintOnArrival();
+  const printOnArrivalRef = useRef(printOnArrival);
+  const settingsRef = useRef(settings);
+  // Pesanan yang struknya baru dikirim otomatis, untuk tombol "cetak ulang" bila struk tidak keluar.
+  const [autoPrinted, setAutoPrinted] = useState<AdminOrder[]>([]);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const [notice, setNotice] = useState<{ tone: "ok" | "warn" | "error"; text: string } | null>(null);
   const [paying, setPaying] = useState<AdminOrder | null>(null);
@@ -46,6 +52,10 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
   useEffect(() => {
     soundRef.current = sound;
   }, [sound]);
+
+  useEffect(() => {
+    printOnArrivalRef.current = printOnArrival;
+  }, [printOnArrival]);
 
   // Setelah halaman dimuat ulang, browser memblokir suara sampai layar disentuh sekali.
   useEffect(() => {
@@ -85,6 +95,12 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
         setFresh((prev) => new Set([...prev, ...added]));
         const prefs = soundRef.current;
         if (prefs.enabled) void playOrderSound(prefs).then((ok) => !ok && setNeedTap(true));
+        if (printOnArrivalRef.current) {
+          // Cetak satu per satu dengan jeda agar aplikasi RawBT sempat memproses tiap struk.
+          const newOrders = data.orders.filter((o) => added.includes(o.id)).reverse();
+          newOrders.forEach((o, i) => setTimeout(() => printReceipt(o, settingsRef.current), i * 3000));
+          setAutoPrinted(newOrders);
+        }
       }
       setDate(today);
       setOrders(data.orders);
@@ -139,7 +155,8 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
       tone: result.warnings?.length ? "warn" : "ok",
       text: result.warnings?.length ? result.warnings.join(". ") : `Pesanan ${order.number} lunas`,
     });
-    if (result.order && settings.autoPrint) printReceipt(result.order, settings);
+    // Bila cetak saat pesanan masuk aktif, struk sudah keluar sebelumnya; tidak dicetak lagi saat Lunas.
+    if (result.order && settings.autoPrint && !printOnArrival) printReceipt(result.order, settings);
   }
 
   const visible = orders.filter((o) => inTab(o, tab));
@@ -171,6 +188,42 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
           </Link>
         </span>
       </div>
+
+      <label className="mt-3 flex items-start gap-3 rounded-xl border border-garis bg-white px-4 py-3">
+        <input
+          type="checkbox"
+          checked={printOnArrival}
+          onChange={(e) => setPrintOnArrival(e.target.checked)}
+          className="mt-1 h-5 w-5 accent-daun"
+        />
+        <span>
+          <span className="block font-semibold">Cetak struk otomatis saat pesanan masuk</span>
+          <span className="block text-sm text-abu">
+            {printOnArrival
+              ? "Nyala: struk langsung dicetak begitu pesanan masuk, tidak dicetak lagi saat Lunas."
+              : settings.autoPrint
+                ? "Mati: struk dicetak saat pesanan ditandai Lunas."
+                : "Mati: struk hanya dicetak saat tombol Cetak ditekan."}{" "}
+            Berlaku untuk HP/tablet ini saja. Nyalakan di HP yang tersambung ke printer.
+          </span>
+        </span>
+      </label>
+
+      {printOnArrival && autoPrinted.length > 0 && (
+        <div role="status" className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-kunyit-muda px-4 py-3">
+          <span className="flex-1 font-semibold">
+            Struk {autoPrinted.map((o) => o.number).join(", ")} dikirim ke printer. Tidak keluar?
+          </span>
+          {autoPrinted.map((o) => (
+            <button key={o.id} type="button" onClick={() => printReceipt(o, settings)} className="rounded-lg bg-daun px-3 py-1.5 font-bold text-white">
+              Cetak {o.number}
+            </button>
+          ))}
+          <button type="button" onClick={() => setAutoPrinted([])} className="rounded-lg px-2 py-1.5 text-sm font-semibold text-abu">
+            Tutup
+          </button>
+        </div>
+      )}
 
       {sound.enabled && needTap && (
         <p role="status" className="mt-3 rounded-xl bg-kunyit-muda px-4 py-3 font-semibold">

@@ -4,6 +4,7 @@ import { OrderForm } from "@/components/OrderForm";
 import { requestDb } from "@/server/request-db";
 import { listMenusForPublic } from "@/server/menus";
 import { submitOrder } from "./actions";
+import { ClosedGate } from "@/components/ClosedGate";
 
 async function MenuLoader({ searchParams }: { searchParams: PageProps<"/menu">["searchParams"] }) {
   const { tipe } = await searchParams;
@@ -15,7 +16,9 @@ async function MenuLoader({ searchParams }: { searchParams: PageProps<"/menu">["
 export default function MenuPage(props: PageProps<"/menu">) {
   return (
     <Suspense fallback={<p className="px-4 py-10 text-abu">Memuat menu…</p>}>
-      <MenuLoader searchParams={props.searchParams} />
+      <ClosedGate>
+        <MenuLoader searchParams={props.searchParams} />
+      </ClosedGate>
     </Suspense>
   );
 }

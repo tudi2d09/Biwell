@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { ClosedGate } from "@/components/ClosedGate";
 
 const choices = [
   {
@@ -27,6 +29,16 @@ const choices = [
 ];
 
 export default function Beranda() {
+  return (
+    <Suspense fallback={<p className="px-4 py-10 text-abu">Memuat…</p>}>
+      <ClosedGate>
+        <Choices />
+      </ClosedGate>
+    </Suspense>
+  );
+}
+
+function Choices() {
   return (
     <div className="px-4 pt-8 pb-12">
       <h1 className="text-3xl font-extrabold leading-tight tracking-tight">Mau makan di mana?</h1>

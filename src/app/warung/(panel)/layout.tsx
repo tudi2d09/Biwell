@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { currentAdmin } from "@/server/auth";
 import { requestDb } from "@/server/request-db";
 import { listLowStock } from "@/server/ingredients";
+import { getSettings } from "@/server/settings";
 import { formatQuantity } from "@/lib/money";
 import { logout } from "./actions";
 import { InstallButton } from "@/components/warung/InstallButton";
@@ -21,9 +22,20 @@ const NAV = [
 async function Guard({ children }: { children: React.ReactNode }) {
   const admin = await currentAdmin();
   if (!admin) redirect("/warung/login");
-  const low = await listLowStock(await requestDb());
+  const db = await requestDb();
+  const [low, settings] = await Promise.all([listLowStock(db), getSettings(db)]);
   return (
     <>
+      {!settings.isOpen && (
+        <div role="status" className="bg-sambal text-white">
+          <p className="mx-auto max-w-5xl px-4 py-2 text-sm font-semibold">
+            Warung sedang TUTUP. Pembeli tidak bisa memesan.{" "}
+            <Link href="/warung" className="underline">
+              Buka warung
+            </Link>
+          </p>
+        </div>
+      )}
       {low.length > 0 && (
         <div role="status" className="bg-sambal-muda text-sambal border-b border-sambal/20">
           <p className="mx-auto max-w-5xl px-4 py-2 text-sm font-semibold">

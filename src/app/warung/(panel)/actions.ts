@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { refresh } from "next/cache";
+import { setShopOpen } from "@/server/settings";
 import { getDb } from "@/db/client";
 import { endSession, requireAdmin } from "@/server/auth";
 import { UserError } from "@/server/errors";
@@ -41,6 +43,19 @@ export async function cancelOrderAction(id: number): Promise<OrderActionResult> 
     await cancelOrder(db, id);
     return { order: await getOrderForAdmin(db, id) };
   });
+}
+
+export async function setShopOpenAction(open: boolean): Promise<{ error?: string; isOpen?: boolean }> {
+  try {
+    await requireAdmin();
+    const s = await setShopOpen(await getDb(), open);
+    refresh();
+    return { isOpen: s.isOpen };
+  } catch (err) {
+    if (err instanceof UserError) return { error: err.message };
+    console.error(err);
+    return { error: "Gagal mengubah status warung. Coba lagi." };
+  }
 }
 
 export async function logout() {

@@ -33,7 +33,9 @@ export async function submitManualOrder(_prev: OrderFormState, fd: FormData): Pr
     return {
       success,
       resetKey: Date.now(),
-      printUrl: markPaid && s.autoPrint ? receiptUrl(order, { shopName: s.shopName, paperWidth: s.paperWidth === 80 ? 80 : 58 }) : undefined,
+      printUrl: receiptUrl(order, { shopName: s.shopName, paperWidth: s.paperWidth === 80 ? 80 : 58 }),
+      // Dicetak otomatis bila lunas + cetak otomatis Lunas aktif; atau bila "cetak saat masuk" nyala di perangkat ini.
+      printOnLunas: markPaid && s.autoPrint,
     };
   } catch (err) {
     if (err instanceof UserError) return { error: err.message };

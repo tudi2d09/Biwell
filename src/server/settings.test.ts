@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "@/db/test-db";
 import type { Db } from "@/db/client";
 import { UserError } from "./errors";
-import { getSettings, updateSettings } from "./settings";
+import { getSettings, setShopOpen, updateSettings } from "./settings";
 import { getImage, saveImage } from "./images";
 
 let db: Db;
@@ -49,5 +49,19 @@ describe("gambar", () => {
 
   it("id tidak dikenal → null", async () => {
     expect(await getImage(db, "00000000-0000-0000-0000-000000000000")).toBeNull();
+  });
+});
+
+describe("buka/tutup warung", () => {
+  it("warung buka secara bawaan", async () => {
+    expect(await getSettings(db)).toMatchObject({ isOpen: true, closedAt: null });
+  });
+
+  it("menutup mencatat waktu tutup, membuka menghapusnya", async () => {
+    const now = new Date("2026-11-23T14:00:00Z");
+    await setShopOpen(db, false, now);
+    expect(await getSettings(db)).toMatchObject({ isOpen: false, closedAt: now });
+    await setShopOpen(db, true, new Date("2026-11-24T01:00:00Z"));
+    expect(await getSettings(db)).toMatchObject({ isOpen: true, closedAt: null });
   });
 });

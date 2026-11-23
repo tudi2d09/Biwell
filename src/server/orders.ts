@@ -71,6 +71,9 @@ export async function createOrder(
   assertUser(paymentMethod.enumValues.includes(input.paymentMethod), "Pilih metode pembayaran Cash atau QRIS");
   assertUser(orderSource.enumValues.includes(input.source), "Sumber pesanan tidak dikenal");
   assertUser(Array.isArray(input.items) && input.items.length > 0, "Pilih minimal satu menu");
+  if (input.source === "PEMBELI") {
+    assertUser((await getSettings(db)).isOpen, "Maaf kak, warung sedang tutup. Silakan pesan saat kami buka.");
+  }
 
   // Gabungkan item dengan menu yang sama.
   const qtyByMenu = new Map<number, number>();
