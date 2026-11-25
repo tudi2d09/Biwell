@@ -17,6 +17,7 @@ import {
 } from "@/db/schema";
 import { wibDate } from "@/lib/dates";
 import { formatQuantity } from "@/lib/money";
+import { normalizeWaNumber } from "@/lib/whatsapp";
 import { formatOrderNumber } from "@/lib/order-number";
 import { assertUser, UserError } from "./errors";
 import { imageUrl } from "./images";
@@ -25,6 +26,8 @@ import { getSettings } from "./settings";
 
 export type CreateOrderInput = {
   customerName: string;
+  /** Nomor WhatsApp pembeli, opsional; ditulis bebas (08…, +62…). */
+  customerPhone?: string | null;
   note?: string | null;
   serviceType: ServiceType;
   paymentMethod: PaymentMethod;
@@ -46,6 +49,9 @@ export type PublicOrder = {
   items: Array<{ name: string; quantity: number; unitPrice: number }>;
   createdAt: Date;
   qrisImageUrl: string | null;
+  /** Nama dan nomor WhatsApp warung untuk tombol "Chat warung". */
+  shopName: string;
+  shopWhatsapp: string | null;
 };
 
 const MAX_QTY = 99;
@@ -66,6 +72,12 @@ export async function createOrder(
   assertUser(customerName.length > 0, "Nama pemesan wajib diisi");
   assertUser(customerName.length <= 40, "Nama pemesan maksimal 40 karakter");
   const note = (input.note ?? "").trim() || null;
+  let customerPhone: string | null;
+  try {
+    customerPhone = normalizeWaNumber(input.customerPhone);
+  } catch (err) {
+    throw new UserError((err as Error).message);
+  }
   assertUser(!note || note.length <= 200, "Catatan khusus maksimal 200 karakter");
   assertUser(serviceType.enumValues.includes(input.serviceType), "Pilih makan di tempat atau dibungkus");
   assertUser(paymentMethod.enumValues.includes(input.paymentMethod), "Pilih metode pembayaran Cash atau QRIS");
@@ -112,6 +124,7 @@ export async function createOrder(
             businessDate,
             dailyNumber,
             customerName,
+            customerPhone,
             note,
             serviceType: input.serviceType,
             paymentMethod: input.paymentMethod,
@@ -169,7 +182,7 @@ export async function getPublicOrder(db: Db, token: string): Promise<PublicOrder
   const [o] = await db.select().from(orders).where(eq(orders.publicToken, token));
   if (!o) return null;
   const items = (await loadItems(db, [o.id])).get(o.id) ?? [];
-  const settings = o.paymentMethod === "QRIS" ? await getSettings(db) : null;
+  const settings = await getSettings(db);
   return {
     number: formatOrderNumber(o.dailyNumber),
     customerName: o.customerName,
@@ -180,7 +193,9 @@ export async function getPublicOrder(db: Db, token: string): Promise<PublicOrder
     total: o.total,
     items: items.map((i) => ({ name: i.menuName, quantity: i.quantity, unitPrice: i.unitPrice })),
     createdAt: o.createdAt,
-    qrisImageUrl: settings ? imageUrl(settings.qrisImageId) : null,
+    qrisImageUrl: o.paymentMethod === "QRIS" ? imageUrl(settings.qrisImageId) : null,
+    shopName: settings.shopName,
+    shopWhatsapp: settings.whatsappNumber,
   };
 }
 

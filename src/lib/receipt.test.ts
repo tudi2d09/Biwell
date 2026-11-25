@@ -81,3 +81,14 @@ describe("catatan dengan baris baru", () => {
     expect(lines.join(" ")).toContain("dipisah");
   });
 });
+
+describe("nomor WhatsApp pembeli di struk", () => {
+  it("ditampilkan bila ada", () => {
+    const text = buildReceiptLines({ ...order, customerPhone: "6285339598383" }, { shopName: "YANBENJO", paperWidth: 58 }).join("\n");
+    expect(text).toContain("WA: 0853-3959-8383");
+  });
+  it("tidak ditampilkan bila kosong", () => {
+    const text = buildReceiptLines({ ...order, customerPhone: null }, { shopName: "YANBENJO", paperWidth: 58 }).join("\n");
+    expect(text).not.toContain("WA:");
+  });
+});

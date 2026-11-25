@@ -1,12 +1,15 @@
 import type { OrderStatus, PaymentMethod, ServiceType } from "@/db/schema";
 import { formatWibDateTime } from "./dates";
 import { formatNumber, formatRupiah } from "./money";
+import { formatWaNumber } from "./whatsapp";
 
 export type ReceiptOrder = {
   number: string;
   createdAt: Date | string;
   serviceType: ServiceType;
   customerName: string;
+  /** Nomor WhatsApp pembeli (format 62…), opsional. */
+  customerPhone?: string | null;
   items: Array<{ menuName: string; quantity: number; unitPrice: number }>;
   total: number;
   paymentMethod: PaymentMethod;
@@ -57,6 +60,7 @@ export function buildReceiptLines(order: ReceiptOrder, opts: { shopName: string;
     formatWibDateTime(new Date(order.createdAt)),
     order.serviceType === "DINE_IN" ? "Makan di tempat" : "Dibungkus",
     ...wrap(`Nama: ${order.customerName}`, w),
+    ...(order.customerPhone ? [`WA: ${formatWaNumber(order.customerPhone)}`] : []),
     line,
   ];
   for (const item of order.items) {

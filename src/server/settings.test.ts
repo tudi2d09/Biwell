@@ -65,3 +65,20 @@ describe("buka/tutup warung", () => {
     expect(await getSettings(db)).toMatchObject({ isOpen: true, closedAt: null });
   });
 });
+
+describe("nomor WhatsApp warung", () => {
+  it("disimpan dalam format WhatsApp", async () => {
+    await updateSettings(db, { whatsappNumber: "+62 811 2222 3333" });
+    expect((await getSettings(db)).whatsappNumber).toBe("6281122223333");
+  });
+
+  it("boleh dikosongkan", async () => {
+    await updateSettings(db, { whatsappNumber: "0811-2222-3333" });
+    await updateSettings(db, { whatsappNumber: "" });
+    expect((await getSettings(db)).whatsappNumber).toBeNull();
+  });
+
+  it("nomor tidak valid ditolak", async () => {
+    await expect(updateSettings(db, { whatsappNumber: "12" })).rejects.toThrow(UserError);
+  });
+});

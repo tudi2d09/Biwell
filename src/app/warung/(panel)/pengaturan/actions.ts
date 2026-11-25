@@ -29,6 +29,7 @@ export async function saveShop(_prev: SettingsResult, fd: FormData): Promise<Set
       shopName: String(fd.get("shopName") ?? ""),
       paperWidth: Number(fd.get("paperWidth")),
       autoPrint: fd.get("autoPrint") === "on",
+      whatsappNumber: String(fd.get("whatsappNumber") ?? ""),
     });
     return "Pengaturan warung disimpan";
   });

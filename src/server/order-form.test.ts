@@ -10,11 +10,12 @@ function fd(entries: Record<string, string>) {
 describe("parseOrderForm", () => {
   it("membaca semua field", () => {
     const r = parseOrderForm(
-      fd({ items: '[{"menuId":3,"quantity":2}]', customerName: "Budi", note: "pedas", serviceType: "TAKEAWAY", paymentMethod: "QRIS" }),
+      fd({ items: '[{"menuId":3,"quantity":2}]', customerName: "Budi", customerPhone: "0812 3456 7890", note: "pedas", serviceType: "TAKEAWAY", paymentMethod: "QRIS" }),
     );
     expect(r).toEqual({
       items: [{ menuId: 3, quantity: 2 }],
       customerName: "Budi",
+      customerPhone: "0812 3456 7890",
       note: "pedas",
       serviceType: "TAKEAWAY",
       paymentMethod: "QRIS",

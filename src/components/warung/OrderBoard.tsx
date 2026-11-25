@@ -10,6 +10,7 @@ import { cancelOrderAction, finishOrder, payOrder, type OrderActionResult } from
 import { printReceipt, type PrintSettings } from "./print";
 import { audioUnlocked, playOrderSound, unlockAudio, useSoundPrefs } from "./order-sound";
 import { usePrintOnArrival } from "./print-prefs";
+import { formatWaNumber, readyMessage, waLink } from "@/lib/whatsapp";
 
 type Props = { initial: AdminOrder[]; date: string; settings: PrintSettings & { autoPrint: boolean } };
 type Tab = "MENUNGGU_BAYAR" | "LUNAS" | "LAINNYA";
@@ -134,6 +135,22 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
     const result = await run(fn);
     if (result.error) setNotice({ tone: "error", text: result.error });
     else setNotice({ tone: result.warnings?.length ? "warn" : "ok", text: result.warnings?.length ? result.warnings.join(". ") : okText });
+  }
+
+  /** Selesai: buka WhatsApp pembeli dengan pesan "sudah siap" (dalam ketukan yang sama), lalu simpan status. */
+  function finishAndNotify(o: AdminOrder) {
+    if (o.customerPhone) {
+      const text = readyMessage(
+        { ...o, items: o.items.map((i) => ({ name: i.menuName, quantity: i.quantity })) },
+        settings.shopName,
+      );
+      // Dibuka langsung di dalam ketukan agar tidak diblokir browser.
+      window.open(waLink(o.customerPhone, text), "_blank", "noopener");
+    }
+    void act(
+      () => finishOrder(o.id),
+      o.customerPhone ? `Pesanan ${o.number} selesai. Tekan Kirim di WhatsApp untuk mengabari pembeli.` : `Pesanan ${o.number} selesai`,
+    );
   }
 
   async function confirmPaid(order: AdminOrder, cash: number | null) {
@@ -279,6 +296,16 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
                     {o.serviceType === "DINE_IN" ? "Makan di tempat" : "Dibungkus"}, {formatWibTime(new Date(o.createdAt))}
                     {o.source === "KASIR" ? ", dibuat kasir" : ""}
                   </span>
+                  {o.customerPhone && (
+                    <a
+                      href={`https://wa.me/${o.customerPhone}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-semibold text-daun underline-offset-2 hover:underline"
+                    >
+                      WA {formatWaNumber(o.customerPhone)}
+                    </a>
+                  )}
                 </span>
                 <span className="text-right">
                   <span className="block text-lg font-extrabold tabular-nums">{formatRupiah(o.total)}</span>
@@ -313,8 +340,8 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
                   </>
                 )}
                 {o.status === "LUNAS" && (
-                  <button disabled={busy} onClick={() => act(() => finishOrder(o.id), `Pesanan ${o.number} selesai`)} className="flex-1 rounded-xl bg-daun px-4 py-3 font-bold text-white disabled:opacity-60">
-                    Selesai
+                  <button disabled={busy} onClick={() => finishAndNotify(o)} className="flex-1 rounded-xl bg-daun px-4 py-3 font-bold text-white disabled:opacity-60">
+                    {o.customerPhone ? "Selesai & kabari WA" : "Selesai"}
                   </button>
                 )}
                 {o.status !== "BATAL" && (

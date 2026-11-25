@@ -14,17 +14,42 @@ function Message({ state }: { state: SettingsResult }) {
   return null;
 }
 
-export function ShopForm({ shopName, paperWidth, autoPrint }: { shopName: string; paperWidth: number; autoPrint: boolean }) {
+export function ShopForm({
+  shopName,
+  paperWidth,
+  autoPrint,
+  whatsappNumber,
+}: {
+  shopName: string;
+  paperWidth: number;
+  autoPrint: boolean;
+  whatsappNumber: string;
+}) {
   const [state, action, pending] = useActionState(saveShop, {});
   const [name, setName] = useState(shopName);
   const [width, setWidth] = useState(String(paperWidth));
   const [auto, setAuto] = useState(autoPrint);
+  const [wa, setWa] = useState(whatsappNumber);
   return (
     <form action={action} className="grid gap-4">
       <label className="grid gap-1">
         <span className="font-semibold">Nama warung</span>
         <input name="shopName" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required className={field} />
         <span className="text-sm text-abu">Tampil di aplikasi dan di struk.</span>
+      </label>
+      <label className="grid gap-1">
+        <span className="font-semibold">Nomor WhatsApp Business warung</span>
+        <input
+          name="whatsappNumber"
+          type="tel"
+          inputMode="tel"
+          value={wa}
+          onChange={(e) => setWa(e.target.value)}
+          maxLength={20}
+          placeholder="0812 3456 7890"
+          className={field}
+        />
+        <span className="text-sm text-abu">Pembeli bisa langsung chat ke nomor ini setelah memesan. Kosongkan untuk menyembunyikan tombol chat.</span>
       </label>
       <label className="grid gap-1">
         <span className="font-semibold">Lebar kertas struk</span>

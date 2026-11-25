@@ -63,6 +63,7 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
   const [printOnArrival] = usePrintOnArrival();
   // Field dikontrol agar tidak terhapus saat server menolak pesanan (React mereset form setelah aksi).
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [note, setNote] = useState("");
   const [state, formAction, pending] = useActionState(action, {});
 
@@ -79,6 +80,7 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
       setStep("pilih");
       setCash("");
       setCustomerName("");
+      setCustomerPhone("");
       setNote("");
       clearCart(mode);
       if (state.printUrl && (state.printOnLunas || printOnArrival)) window.location.href = state.printUrl;
@@ -176,6 +178,25 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
             placeholder="Nama untuk dipanggil saat pesanan siap"
             className="mt-1 w-full rounded-xl border-2 border-garis bg-white px-4 py-3 text-lg focus:border-daun outline-none"
           />
+        </label>
+
+        <label className="mt-4 block">
+          <span className="font-semibold">Nomor WhatsApp</span>
+          <span className="text-abu"> (boleh dikosongkan)</span>
+          <input
+            name="customerPhone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={customerPhone}
+            onChange={(e) => setCustomerPhone(e.target.value)}
+            maxLength={20}
+            placeholder="0812 3456 7890"
+            className="mt-1 w-full rounded-xl border-2 border-garis bg-white px-4 py-3 text-lg focus:border-daun outline-none"
+          />
+          <span className="mt-1 block text-sm text-abu">
+            {mode === "pembeli" ? "Kami kabari lewat WhatsApp saat pesanan sudah siap." : "Untuk mengabari pembeli saat pesanan siap."}
+          </span>
         </label>
 
         <label className="mt-4 block">

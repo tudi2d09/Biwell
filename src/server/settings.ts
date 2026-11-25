@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { settings, type Settings } from "@/db/schema";
-import { assertUser } from "./errors";
+import { assertUser, UserError } from "./errors";
+import { normalizeWaNumber } from "@/lib/whatsapp";
 
 export async function getSettings(db: Db): Promise<Settings> {
   const [row] = await db.select().from(settings).where(eq(settings.id, 1));
@@ -26,6 +27,13 @@ export async function setShopOpen(db: Db, open: boolean, now: Date = new Date())
 export async function updateSettings(db: Db, patch: Partial<Omit<Settings, "id">>): Promise<Settings> {
   if (patch.paperWidth !== undefined) {
     assertUser(patch.paperWidth === 58 || patch.paperWidth === 80, "Lebar kertas harus 58 mm atau 80 mm");
+  }
+  if (patch.whatsappNumber !== undefined) {
+    try {
+      patch = { ...patch, whatsappNumber: normalizeWaNumber(patch.whatsappNumber) };
+    } catch (err) {
+      throw new UserError((err as Error).message);
+    }
   }
   if (patch.shopName !== undefined) {
     patch = { ...patch, shopName: patch.shopName.trim() };

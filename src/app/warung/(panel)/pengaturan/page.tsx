@@ -1,4 +1,5 @@
 import QRCode from "qrcode";
+import { formatWaNumber } from "@/lib/whatsapp";
 import { SoundSettings } from "@/components/warung/SoundSettings";
 import { AccountForm, AccountList, ImageSetting, PasswordForm, ShopForm } from "@/components/warung/SettingsForms";
 import { requireAdmin } from "@/server/auth";
@@ -30,7 +31,12 @@ export default async function SettingsPage() {
       <h1 className="text-2xl font-extrabold tracking-tight">Pengaturan</h1>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Section title="Warung dan struk">
-          <ShopForm shopName={s.shopName} paperWidth={s.paperWidth} autoPrint={s.autoPrint} />
+          <ShopForm
+            shopName={s.shopName}
+            paperWidth={s.paperWidth}
+            autoPrint={s.autoPrint}
+            whatsappNumber={s.whatsappNumber ? formatWaNumber(s.whatsappNumber) : ""}
+          />
         </Section>
 
         <Section title="Suara notifikasi" id="suara">

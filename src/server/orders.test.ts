@@ -7,6 +7,7 @@ import { createMenu } from "./menus";
 import {
   cancelOrder,
   createOrder,
+  getOrderForAdmin,
   getPublicOrder,
   listOrdersForAdmin,
   markOrderDone,
@@ -225,5 +226,30 @@ describe("warung tutup", () => {
     await setShopOpen(db, false, NOW);
     await setShopOpen(db, true, NOW);
     expect((await createOrder(db, input, NOW)).number).toBe("#001");
+  });
+});
+
+describe("nomor WhatsApp pembeli", () => {
+  it("nomor disimpan dalam format WhatsApp (62…)", async () => {
+    const { id } = await createOrder(db, { ...input, customerPhone: "0853-3959-8383" }, NOW);
+    expect((await getOrderForAdmin(db, id)).customerPhone).toBe("6285339598383");
+  });
+
+  it("nomor boleh kosong", async () => {
+    const { id } = await createOrder(db, { ...input, customerPhone: "  " }, NOW);
+    expect((await getOrderForAdmin(db, id)).customerPhone).toBeNull();
+  });
+
+  it("nomor tidak valid ditolak dengan pesan jelas", async () => {
+    await expect(createOrder(db, { ...input, customerPhone: "0812" }, NOW)).rejects.toThrow("Nomor WhatsApp tidak valid");
+  });
+
+  it("pesanan publik berisi nomor WhatsApp warung, bukan nomor pembeli", async () => {
+    await updateSettings(db, { whatsappNumber: "0811-2222-3333" });
+    const { publicToken } = await createOrder(db, { ...input, customerPhone: "085339598383" }, NOW);
+    const o = (await getPublicOrder(db, publicToken))!;
+    expect(o.shopWhatsapp).toBe("6281122223333");
+    expect(o.shopName).toBe("YANBENJO");
+    expect(o).not.toHaveProperty("customerPhone");
   });
 });

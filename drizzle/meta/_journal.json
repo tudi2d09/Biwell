@@ -29,6 +29,13 @@
       "when": 1795393964646,
       "tag": "0003_buka_tutup",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795584696651,
+      "tag": "0004_whatsapp",
+      "breakpoints": true
     }
   ]
 }

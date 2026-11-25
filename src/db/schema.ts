@@ -56,6 +56,8 @@ export const settings = pgTable("settings", {
   autoPrint: boolean("auto_print").notNull().default(true),
   /** false = warung tutup: pembeli tidak bisa memesan. */
   isOpen: boolean("is_open").notNull().default(true),
+  /** Nomor WhatsApp Business warung (format 62…), untuk tombol chat dari pembeli. */
+  whatsappNumber: text("whatsapp_number"),
   /** Waktu warung terakhir ditutup (untuk memilih pesan "buka besok" / "sebentar lagi siap"). */
   closedAt: timestamp("closed_at", { withTimezone: true }),
 });
@@ -123,6 +125,8 @@ export const orders = pgTable(
     businessDate: date("business_date", { mode: "string" }).notNull(),
     dailyNumber: integer("daily_number").notNull(),
     customerName: text("customer_name").notNull(),
+    /** Nomor WhatsApp pembeli (format 62…), opsional. */
+    customerPhone: text("customer_phone"),
     note: text("note"),
     serviceType: serviceType("service_type").notNull(),
     paymentMethod: paymentMethod("payment_method").notNull(),

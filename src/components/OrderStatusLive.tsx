@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PublicOrder } from "@/server/orders";
 import { formatRupiah } from "@/lib/money";
+import { buyerToShopMessage, waLink } from "@/lib/whatsapp";
 import { clearCart } from "./OrderForm";
 
 const STATUS: Record<PublicOrder["status"], { label: string; tone: string }> = {
@@ -68,6 +69,27 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
             <img src={order.qrisImageUrl} alt="QRIS warung" className="mt-4 mx-auto w-full max-w-xs rounded-2xl border border-garis bg-white p-3" />
           )}
         </div>
+      )}
+
+      {order.shopWhatsapp && order.status !== "BATAL" && (
+        <button
+          type="button"
+          onClick={() => {
+            const text = buyerToShopMessage(
+              { ...order, items: order.items.map((i) => ({ name: i.name, quantity: i.quantity })) },
+              order.shopName,
+              window.location.href,
+            );
+            window.open(waLink(order.shopWhatsapp!, text), "_blank", "noopener");
+          }}
+          className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl bg-[#1f8f4e] py-4 text-lg font-bold text-white active:brightness-95"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+            <path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1z" />
+            <path d="M9 9.5c.3 1.8 1.7 3.4 3.6 4.2l1.2-1.1 1.7.8-.4 1.6c-3.1.2-6.6-2.8-6.9-6l1.6-.5.8 1.7z" fill="currentColor" stroke="none" />
+          </svg>
+          Chat warung di WhatsApp
+        </button>
       )}
 
       <section className="mt-6 rounded-2xl bg-white border border-garis">

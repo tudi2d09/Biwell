@@ -14,6 +14,7 @@ export function parseOrderForm(fd: FormData): Omit<CreateOrderInput, "source"> {
   return {
     items,
     customerName: String(fd.get("customerName") ?? ""),
+    customerPhone: String(fd.get("customerPhone") ?? ""),
     note: String(fd.get("note") ?? ""),
     serviceType: String(fd.get("serviceType") ?? "") as CreateOrderInput["serviceType"],
     paymentMethod: String(fd.get("paymentMethod") ?? "") as CreateOrderInput["paymentMethod"],
