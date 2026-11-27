@@ -1,11 +1,12 @@
 import { requestDb } from "@/server/request-db";
-import { getSettings } from "@/server/settings";
-import { closedMessage } from "@/lib/shop-status";
+import { getSettings, getShopStatus } from "@/server/settings";
 import { ClosedScreen } from "./ClosedScreen";
 
-/** Tampilkan isi halaman bila warung buka; bila tutup, tampilkan layar tutup. */
+/** Tampilkan isi halaman bila warung buka (jadwal/tombol manual); bila tutup, tampilkan layar tutup. */
 export async function ClosedGate({ children }: { children: React.ReactNode }) {
-  const s = await getSettings(await requestDb());
-  if (s.isOpen) return children;
-  return <ClosedScreen message={closedMessage(s.closedAt, new Date())} shopName={s.shopName} />;
+  const db = await requestDb();
+  const status = await getShopStatus(db, new Date());
+  if (status.isOpen) return children;
+  const s = await getSettings(db);
+  return <ClosedScreen message={status.message ?? ""} shopName={s.shopName} />;
 }

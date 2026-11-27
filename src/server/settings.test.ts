@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "@/db/test-db";
 import type { Db } from "@/db/client";
 import { UserError } from "./errors";
-import { getSettings, setShopOpen, updateSettings } from "./settings";
+import { getSettings, getShopStatus, setShopOpen, updateSettings } from "./settings";
 import { getImage, saveImage } from "./images";
 
 let db: Db;
@@ -80,5 +80,50 @@ describe("nomor WhatsApp warung", () => {
 
   it("nomor tidak valid ditolak", async () => {
     await expect(updateSettings(db, { whatsappNumber: "12" })).rejects.toThrow(UserError);
+  });
+});
+
+describe("jadwal buka otomatis", () => {
+  const wib = (s: string) => new Date(`${s}:00+07:00`);
+
+  it("jadwal mati secara bawaan, jam bawaan 08:00–21:00", async () => {
+    expect(await getSettings(db)).toMatchObject({ scheduleEnabled: false, openTime: "08:00", closeTime: "21:00" });
+  });
+
+  it("jam tidak valid atau jam buka sama dengan jam tutup ditolak", async () => {
+    await expect(updateSettings(db, { openTime: "8:00" })).rejects.toThrow("Jam buka tidak valid");
+    await expect(updateSettings(db, { closeTime: "25:00" })).rejects.toThrow("Jam tutup tidak valid");
+    await expect(updateSettings(db, { scheduleEnabled: true, openTime: "09:00", closeTime: "09:00" })).rejects.toThrow(
+      "Jam buka dan jam tutup tidak boleh sama",
+    );
+  });
+
+  it("status mengikuti jadwal", async () => {
+    await updateSettings(db, { scheduleEnabled: true, openTime: "08:00", closeTime: "21:00" });
+    expect((await getShopStatus(db, wib("2026-11-27T12:00"))).isOpen).toBe(true);
+    expect((await getShopStatus(db, wib("2026-11-27T22:00"))).isOpen).toBe(false);
+  });
+
+  it("tutup manual saat jam buka berlaku sampai jadwal berubah berikutnya", async () => {
+    await updateSettings(db, { scheduleEnabled: true, openTime: "08:00", closeTime: "21:00" });
+    await setShopOpen(db, false, wib("2026-11-27T15:00"));
+    expect((await getShopStatus(db, wib("2026-11-27T16:00"))).isOpen).toBe(false);
+    expect((await getSettings(db)).overrideUntil).toEqual(wib("2026-11-27T21:00"));
+    // Besok pagi jam buka, jadwal kembali berlaku.
+    expect((await getShopStatus(db, wib("2026-11-28T08:00"))).isOpen).toBe(true);
+  });
+
+  it("buka manual di luar jam berlaku sampai jam tutup berikutnya", async () => {
+    await updateSettings(db, { scheduleEnabled: true, openTime: "08:00", closeTime: "21:00" });
+    await setShopOpen(db, true, wib("2026-11-27T07:00"));
+    expect((await getShopStatus(db, wib("2026-11-27T07:30"))).isOpen).toBe(true);
+    expect((await getShopStatus(db, wib("2026-11-27T21:30"))).isOpen).toBe(false);
+  });
+
+  it("mengubah jadwal menghapus penimpaan manual", async () => {
+    await updateSettings(db, { scheduleEnabled: true });
+    await setShopOpen(db, false, wib("2026-11-27T15:00"));
+    await updateSettings(db, { closeTime: "22:00" });
+    expect((await getSettings(db)).overrideUntil).toBeNull();
   });
 });

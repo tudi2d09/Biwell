@@ -253,3 +253,13 @@ describe("nomor WhatsApp pembeli", () => {
     expect(o).not.toHaveProperty("customerPhone");
   });
 });
+
+describe("jadwal buka otomatis dan pesanan", () => {
+  it("pesanan pembeli ditolak di luar jam buka", async () => {
+    await updateSettings(db, { scheduleEnabled: true, openTime: "08:00", closeTime: "21:00" });
+    const night = new Date("2026-11-17T22:00:00+07:00");
+    await expect(createOrder(db, input, night)).rejects.toThrow("Maaf kak, warung sedang tutup");
+    const noon = new Date("2026-11-17T12:00:00+07:00");
+    expect((await createOrder(db, input, noon)).number).toBe("#001");
+  });
+});

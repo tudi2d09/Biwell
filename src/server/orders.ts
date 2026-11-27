@@ -22,7 +22,7 @@ import { formatOrderNumber } from "@/lib/order-number";
 import { assertUser, UserError } from "./errors";
 import { imageUrl } from "./images";
 import { getMenusForOrder } from "./menus";
-import { getSettings } from "./settings";
+import { getSettings, getShopStatus } from "./settings";
 
 export type CreateOrderInput = {
   customerName: string;
@@ -84,7 +84,7 @@ export async function createOrder(
   assertUser(orderSource.enumValues.includes(input.source), "Sumber pesanan tidak dikenal");
   assertUser(Array.isArray(input.items) && input.items.length > 0, "Pilih minimal satu menu");
   if (input.source === "PEMBELI") {
-    assertUser((await getSettings(db)).isOpen, "Maaf kak, warung sedang tutup. Silakan pesan saat kami buka.");
+    assertUser((await getShopStatus(db, now)).isOpen, "Maaf kak, warung sedang tutup. Silakan pesan saat kami buka.");
   }
 
   // Gabungkan item dengan menu yang sama.

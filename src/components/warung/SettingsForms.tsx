@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { addAccount, removeAccount, savePassword, saveShop, saveShopImage, type SettingsResult } from "@/app/warung/(panel)/pengaturan/actions";
+import { addAccount, removeAccount, saveSchedule, savePassword, saveShop, saveShopImage, type SettingsResult } from "@/app/warung/(panel)/pengaturan/actions";
 import { shrinkFileInput } from "./resize-image";
 import { PasswordInput } from "@/components/PasswordInput";
 
@@ -65,6 +65,42 @@ export function ShopForm({
       <div className="flex items-center gap-3">
         <button disabled={pending} className={button}>
           Simpan
+        </button>
+        <Message state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function ScheduleForm({ enabled, openTime, closeTime }: { enabled: boolean; openTime: string; closeTime: string }) {
+  const [state, action, pending] = useActionState(saveSchedule, {});
+  const [on, setOn] = useState(enabled);
+  const [open, setOpen] = useState(openTime);
+  const [close, setClose] = useState(closeTime);
+  const overnight = open > close;
+  return (
+    <form action={action} className="grid gap-4">
+      <label className="flex items-center gap-3 font-semibold">
+        <input type="checkbox" name="scheduleEnabled" checked={on} onChange={(e) => setOn(e.target.checked)} className="h-5 w-5 accent-daun" />
+        Buka dan tutup warung otomatis sesuai jam
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="grid gap-1">
+          <span className="font-semibold">Jam buka</span>
+          <input type="time" name="openTime" value={open} onChange={(e) => setOpen(e.target.value)} required className={field} />
+        </label>
+        <label className="grid gap-1">
+          <span className="font-semibold">Jam tutup</span>
+          <input type="time" name="closeTime" value={close} onChange={(e) => setClose(e.target.value)} required className={field} />
+        </label>
+      </div>
+      <p className="text-sm text-abu">
+        Berlaku setiap hari, waktu WIB.{overnight ? " Tutup keesokan harinya (melewati tengah malam)." : ""} Tombol Buka/Tutup di halaman Pesanan tetap bisa
+        dipakai dan berlaku sampai jadwal berikutnya.
+      </p>
+      <div className="flex items-center gap-3">
+        <button disabled={pending} className={button}>
+          Simpan jadwal
         </button>
         <Message state={state} />
       </div>

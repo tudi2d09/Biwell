@@ -60,6 +60,12 @@ export const settings = pgTable("settings", {
   whatsappNumber: text("whatsapp_number"),
   /** Waktu warung terakhir ditutup (untuk memilih pesan "buka besok" / "sebentar lagi siap"). */
   closedAt: timestamp("closed_at", { withTimezone: true }),
+  /** Jadwal buka/tutup otomatis (WIB, setiap hari). */
+  scheduleEnabled: boolean("schedule_enabled").notNull().default(false),
+  openTime: text("open_time").notNull().default("08:00"),
+  closeTime: text("close_time").notNull().default("21:00"),
+  /** Tombol buka/tutup manual menimpa jadwal sampai waktu ini. */
+  overrideUntil: timestamp("override_until", { withTimezone: true }),
 });
 
 export const users = pgTable("users", {

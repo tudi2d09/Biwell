@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 import { formatWaNumber } from "@/lib/whatsapp";
 import { SoundSettings } from "@/components/warung/SoundSettings";
-import { AccountForm, AccountList, ImageSetting, PasswordForm, ShopForm } from "@/components/warung/SettingsForms";
+import { AccountForm, AccountList, ImageSetting, PasswordForm, ScheduleForm, ShopForm } from "@/components/warung/SettingsForms";
 import { requireAdmin } from "@/server/auth";
 import { requestDb } from "@/server/request-db";
 import { getSettings } from "@/server/settings";
@@ -37,6 +37,10 @@ export default async function SettingsPage() {
             autoPrint={s.autoPrint}
             whatsappNumber={s.whatsappNumber ? formatWaNumber(s.whatsappNumber) : ""}
           />
+        </Section>
+
+        <Section title="Jam buka otomatis" id="jadwal">
+          <ScheduleForm enabled={s.scheduleEnabled} openTime={s.openTime} closeTime={s.closeTime} />
         </Section>
 
         <Section title="Suara notifikasi" id="suara">

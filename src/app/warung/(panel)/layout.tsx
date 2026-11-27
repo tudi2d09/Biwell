@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { currentAdmin } from "@/server/auth";
 import { requestDb } from "@/server/request-db";
 import { listLowStock } from "@/server/ingredients";
-import { getSettings } from "@/server/settings";
+import { getShopStatus } from "@/server/settings";
 import { formatQuantity } from "@/lib/money";
 import { logout } from "./actions";
 import { InstallButton } from "@/components/warung/InstallButton";
@@ -23,10 +23,10 @@ async function Guard({ children }: { children: React.ReactNode }) {
   const admin = await currentAdmin();
   if (!admin) redirect("/warung/login");
   const db = await requestDb();
-  const [low, settings] = await Promise.all([listLowStock(db), getSettings(db)]);
+  const [low, status] = await Promise.all([listLowStock(db), getShopStatus(db, new Date())]);
   return (
     <>
-      {!settings.isOpen && (
+      {!status.isOpen && (
         <div role="status" className="bg-sambal text-white">
           <p className="mx-auto max-w-5xl px-4 py-2 text-sm font-semibold">
             Warung sedang TUTUP. Pembeli tidak bisa memesan.{" "}

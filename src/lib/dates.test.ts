@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, formatWibDateTime, formatWibTime, wibDate } from "./dates";
+import { addDays, describeWhen, formatWibDateTime, formatWibTime, wibDate } from "./dates";
 
 describe("formatWibDateTime", () => {
   it("format dd/mm/yyyy hh:mm dalam WIB", () => {
@@ -20,4 +20,11 @@ describe("wibDate", () => {
 describe("addDays", () => {
   it("melewati akhir bulan", () => expect(addDays("2026-11-30", 1)).toBe("2026-12-01"));
   it("mundur 29 hari", () => expect(addDays("2026-11-17", -29)).toBe("2026-10-19"));
+});
+
+describe("describeWhen", () => {
+  const now = new Date("2026-11-27T15:00:00+07:00");
+  it("hari ini", () => expect(describeWhen(new Date("2026-11-27T21:00:00+07:00"), now)).toBe("pukul 21:00"));
+  it("besok", () => expect(describeWhen(new Date("2026-11-28T08:00:00+07:00"), now)).toBe("besok pukul 08:00"));
+  it("lebih jauh", () => expect(describeWhen(new Date("2026-11-30T08:00:00+07:00"), now)).toBe("30/11/2026 08:00"));
 });

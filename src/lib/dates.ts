@@ -39,3 +39,12 @@ export function formatWibDateTime(d: Date): string {
 export function formatWibTime(d: Date): string {
   return formatWibDateTime(d).slice(11);
 }
+
+/** "pukul 21:00" (hari ini), "besok pukul 08:00", atau "27/11/2026 08:00". */
+export function describeWhen(when: Date, now: Date): string {
+  const time = formatWibTime(when);
+  const day = wibDate(when);
+  if (day === wibDate(now)) return `pukul ${time}`;
+  if (day === addDays(wibDate(now), 1)) return `besok pukul ${time}`;
+  return formatWibDateTime(when);
+}

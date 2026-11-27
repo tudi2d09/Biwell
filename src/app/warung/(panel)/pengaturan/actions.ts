@@ -35,6 +35,18 @@ export async function saveShop(_prev: SettingsResult, fd: FormData): Promise<Set
   });
 }
 
+export async function saveSchedule(_prev: SettingsResult, fd: FormData): Promise<SettingsResult> {
+  return run(async () => {
+    const enabled = fd.get("scheduleEnabled") === "on";
+    await updateSettings(await getDb(), {
+      scheduleEnabled: enabled,
+      openTime: String(fd.get("openTime") ?? ""),
+      closeTime: String(fd.get("closeTime") ?? ""),
+    });
+    return enabled ? "Jadwal disimpan. Warung buka dan tutup otomatis." : "Jadwal otomatis dimatikan. Buka/tutup lewat tombol di halaman Pesanan.";
+  });
+}
+
 export async function saveShopImage(_prev: SettingsResult, fd: FormData): Promise<SettingsResult> {
   return run(async () => {
     const db = await getDb();
