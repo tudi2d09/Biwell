@@ -56,14 +56,14 @@ describe("pesan WhatsApp", () => {
     expect(buyerToShopMessage({ ...order, note: "sambal dipisah" }, "YANBENJO", "x")).toContain("Catatan: sambal dipisah");
   });
 
-  it("pesan siap untuk dibungkus", () => {
-    const text = readyMessage(order, "YANBENJO");
-    expect(text).toContain("Halo kak Angky");
-    expect(text).toContain("pesanan #001 di YANBENJO sudah siap");
-    expect(text).toContain("silakan diambil");
+  it("pesan siap: cukup bilang pesanan sudah siap", () => {
+    expect(readyMessage(order, "YANBENJO")).toBe("Halo kak Angky, pesanan #001 di YANBENJO sudah siap.\nTerima kasih sudah memesan 🙏");
   });
 
-  it("pesan siap untuk makan di tempat", () => {
-    expect(readyMessage({ ...order, serviceType: "DINE_IN" }, "YANBENJO")).toContain("segera kami antar ke meja");
+  it("pesan siap sama untuk makan di tempat, tanpa kata antar ke meja", () => {
+    const text = readyMessage({ ...order, serviceType: "DINE_IN" }, "YANBENJO");
+    expect(text).toBe(readyMessage(order, "YANBENJO"));
+    expect(text).not.toContain("antar");
+    expect(text).not.toContain("diambil");
   });
 });

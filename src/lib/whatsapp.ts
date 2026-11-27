@@ -53,8 +53,5 @@ export function buyerToShopMessage(order: WaOrder, shopName: string, statusUrl: 
 
 /** Pesan dari warung ke pembeli saat pesanan selesai/siap. */
 export function readyMessage(order: WaOrder, shopName: string): string {
-  const next = order.serviceType === "TAKEAWAY" ? "silakan diambil di kasir ya." : "segera kami antar ke meja ya.";
-  return [`Halo kak ${order.customerName}, pesanan ${order.number} di ${shopName} sudah siap, ${next}`, "Terima kasih sudah memesan 🙏"].join(
-    "\n",
-  );
+  return [`Halo kak ${order.customerName}, pesanan ${order.number} di ${shopName} sudah siap.`, "Terima kasih sudah memesan 🙏"].join("\n");
 }
