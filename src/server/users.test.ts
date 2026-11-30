@@ -3,7 +3,7 @@ import { createTestDb } from "@/db/test-db";
 import type { Db } from "@/db/client";
 import { users } from "@/db/schema";
 import { UserError } from "./errors";
-import { changePassword, countUsers, createUser, deleteUser, getUserById, verifyCredentials } from "./users";
+import { changePassword, countUsers, createFirstUser, createUser, deleteUser, getUserById, verifyCredentials } from "./users";
 
 let db: Db;
 beforeEach(async () => {
@@ -93,5 +93,30 @@ describe("hapus akun", () => {
     await createUser(db, "kasir", "rahasia123");
     const u = (await verifyCredentials(db, "kasir", "rahasia123"))!;
     expect(await getUserById(db, u.id)).toEqual({ id: u.id, username: "kasir" });
+  });
+});
+
+describe("akun pemilik pertama", () => {
+  it("dibuat bila belum ada akun, lalu bisa login", async () => {
+    const u = await createFirstUser(db, "Pemilik", "rahasia-123");
+    expect(u.username).toBe("pemilik");
+    expect(await verifyCredentials(db, "pemilik", "rahasia-123")).toEqual(u);
+  });
+
+  it("ditolak bila sudah ada akun", async () => {
+    await createUser(db, "kasir", "password-1");
+    await expect(createFirstUser(db, "penyusup", "password-2")).rejects.toThrow("Akun pemilik sudah dibuat");
+    expect(await countUsers(db)).toBe(1);
+  });
+
+  it("dua permintaan bersamaan hanya membuat satu akun", async () => {
+    const r = await Promise.allSettled([createFirstUser(db, "satu", "password-1"), createFirstUser(db, "dua", "password-2")]);
+    expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    expect(await countUsers(db)).toBe(1);
+  });
+
+  it("aturan username dan password tetap berlaku", async () => {
+    await expect(createFirstUser(db, "ab", "password-1")).rejects.toThrow(UserError);
+    await expect(createFirstUser(db, "pemilik", "pendek")).rejects.toThrow("minimal 8");
   });
 });

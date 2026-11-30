@@ -12,7 +12,8 @@
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "user:create": "tsx --env-file-if-exists=.env scripts/create-user.ts",
     "seed:demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
-    "qr:card": "tsx --tsconfig tsconfig.json scripts/generate-qr-card.tsx"
+    "qr:card": "tsx --tsconfig tsconfig.json scripts/generate-qr-card.tsx",
+    "vercel-build": "npm run db:migrate && next build"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",

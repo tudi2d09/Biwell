@@ -61,15 +61,16 @@ Untuk mencoba dari HP di jaringan Wi-Fi yang sama, buka `http://<IP-komputer>:30
 
 ## Memasang online (Vercel + PostgreSQL)
 
-1. Buat database PostgreSQL gratis di [Neon](https://neon.tech) atau [Supabase](https://supabase.com), lalu salin connection string-nya.
-2. Push repository ini ke GitHub, lalu import di [Vercel](https://vercel.com).
-3. Di Vercel, isi Environment Variables: `DATABASE_URL`, `SESSION_SECRET`, dan `APP_URL`.
-4. Dari komputer, jalankan migrasi dan buat akun toko ke database produksi:
-   ```bash
-   DATABASE_URL="postgres://..." npm run db:migrate
-   DATABASE_URL="postgres://..." npm run user:create -- <username> <password>
-   ```
-5. Buka `APP_URL/toko`, login, isi **Bahan** dan **Harga Produk**, catat produksi, lalu unggah gambar QRIS di **Pengaturan**.
+1. Import repository GitHub ini di [Vercel](https://vercel.com) (framework Next.js terdeteksi otomatis).
+2. Di project Vercel: **Storage → Create Database → Neon (Postgres)**, sambungkan ke project. Vercel otomatis mengisi `DATABASE_URL`.
+3. Di **Settings → Environment Variables**, tambahkan:
+   - `SESSION_SECRET`: teks acak minimal 32 karakter (rahasia, jangan dibagikan).
+   - `APP_URL`: alamat aplikasi, contoh `https://biwell.vercel.app` (untuk QR code).
+4. **Deploy** (atau Redeploy). Skrip `vercel-build` menjalankan migrasi database dulu, baru build, jadi tabel selalu terbaru.
+5. Buka `APP_URL/toko`. Karena belum ada akun, muncul halaman **Buat akun pemilik**: buat username dan password kamu sendiri. Halaman ini hanya muncul sekali (setelah ada akun, berubah menjadi halaman login). Lakukan segera setelah deploy pertama.
+6. Isi **Bahan** dan **Harga Produk**, catat produksi, lalu unggah gambar QRIS dan isi nomor WhatsApp di **Pengaturan**.
+
+Akun kasir tambahan dibuat dari **Pengaturan**, atau dari komputer: `DATABASE_URL="postgres://..." npm run user:create -- <username> <password>`.
 
 ### Koneksi database di Vercel
 

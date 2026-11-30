@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { count, eq } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { users } from "@/db/schema";
 import { assertUser, UserError } from "./errors";
@@ -69,4 +69,19 @@ export async function deleteUser(db: Db, id: number, currentUserId: number): Pro
 
 export async function listUsers(db: Db): Promise<Array<{ id: number; username: string }>> {
   return db.select({ id: users.id, username: users.username }).from(users).orderBy(users.username);
+}
+
+/**
+ * Buat akun pemilik pertama dari halaman login (aplikasi baru, belum ada akun sama sekali).
+ * Ditolak bila sudah ada akun, sehingga hanya bisa dipakai sekali.
+ */
+export async function createFirstUser(db: Db, username: string, password: string): Promise<{ id: number; username: string }> {
+  return db.transaction(async (tx) => {
+    // Kunci agar dua permintaan bersamaan tidak sama-sama membuat akun pertama.
+    await tx.execute(sql`select pg_advisory_xact_lock(424242)`);
+    assertUser((await countUsers(tx as unknown as Db)) === 0, "Akun pemilik sudah dibuat. Silakan masuk.");
+    await createUser(tx as unknown as Db, username, password);
+    const [row] = await tx.select({ id: users.id, username: users.username }).from(users);
+    return row;
+  });
 }
