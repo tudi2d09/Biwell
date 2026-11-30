@@ -43,6 +43,13 @@
       "when": 1795742633101,
       "tag": "0005_jadwal_buka",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796013321142,
+      "tag": "0006_pesan_wa",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import { adjustIngredientStock, createIngredient, listIngredients } from "./ingr
 import { createMenu } from "./menus";
 import {
   cancelOrder,
+  confirmWhatsappOrder,
   createOrder,
   getOrderForAdmin,
   getPublicOrder,
@@ -261,5 +262,52 @@ describe("jadwal buka otomatis dan pesanan", () => {
     await expect(createOrder(db, input, night)).rejects.toThrow("Maaf kak, warung sedang tutup");
     const noon = new Date("2026-11-17T12:00:00+07:00");
     expect((await createOrder(db, input, noon)).number).toBe("#001");
+  });
+});
+
+describe("pesan lewat WhatsApp", () => {
+  const waInput = () => ({ ...input, viaWhatsapp: true, customerPhone: "0853-3959-8383" });
+
+  beforeEach(async () => {
+    await updateSettings(db, { whatsappNumber: "0811-2222-3333" });
+  });
+
+  it("pesanan WA wajib mengisi nomor WhatsApp", async () => {
+    await expect(createOrder(db, { ...waInput(), customerPhone: "" }, NOW)).rejects.toThrow("Nomor WhatsApp wajib diisi");
+  });
+
+  it("pesanan WA ditolak bila warung belum mengisi nomor WhatsApp", async () => {
+    await updateSettings(db, { whatsappNumber: "" });
+    await expect(createOrder(db, waInput(), NOW)).rejects.toThrow("belum bisa menerima pesanan lewat WhatsApp");
+  });
+
+  it("pesanan WA selalu dibungkus", async () => {
+    const { id } = await createOrder(db, { ...waInput(), serviceType: "DINE_IN" }, NOW);
+    expect((await getOrderForAdmin(db, id)).serviceType).toBe("TAKEAWAY");
+  });
+
+  it("pesanan WA belum muncul di papan kasir sebelum dikonfirmasi lewat WhatsApp", async () => {
+    const { publicToken } = await createOrder(db, waInput(), NOW);
+    expect(await listOrdersForAdmin(db, { date: "2026-11-17" })).toEqual([]);
+    expect((await getPublicOrder(db, publicToken))!).toMatchObject({ viaWhatsapp: true, whatsappConfirmed: false });
+
+    await confirmWhatsappOrder(db, publicToken, NOW);
+    const list = await listOrdersForAdmin(db, { date: "2026-11-17" });
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ viaWhatsapp: true, customerPhone: "6285339598383" });
+    expect((await getPublicOrder(db, publicToken))!.whatsappConfirmed).toBe(true);
+  });
+
+  it("konfirmasi dua kali aman, token salah ditolak", async () => {
+    const { publicToken } = await createOrder(db, waInput(), NOW);
+    await confirmWhatsappOrder(db, publicToken, NOW);
+    await confirmWhatsappOrder(db, publicToken, NOW);
+    expect(await listOrdersForAdmin(db, { date: "2026-11-17" })).toHaveLength(1);
+    await expect(confirmWhatsappOrder(db, "token-salah-tidak-ada-123", NOW)).rejects.toThrow("Pesanan tidak ditemukan");
+  });
+
+  it("pesanan biasa langsung muncul tanpa konfirmasi", async () => {
+    await createOrder(db, input, NOW);
+    expect(await listOrdersForAdmin(db, { date: "2026-11-17" })).toHaveLength(1);
   });
 });

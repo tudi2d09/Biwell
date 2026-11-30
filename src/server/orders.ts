@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import {
   ingredients,
@@ -28,6 +28,8 @@ export type CreateOrderInput = {
   customerName: string;
   /** Nomor WhatsApp pembeli, opsional; ditulis bebas (08…, +62…). */
   customerPhone?: string | null;
+  /** Pesan lewat WhatsApp: wajib nomor WA, selalu dibungkus, masuk ke warung setelah dikonfirmasi. */
+  viaWhatsapp?: boolean;
   note?: string | null;
   serviceType: ServiceType;
   paymentMethod: PaymentMethod;
@@ -52,6 +54,9 @@ export type PublicOrder = {
   /** Nama dan nomor WhatsApp warung untuk tombol "Chat warung". */
   shopName: string;
   shopWhatsapp: string | null;
+  /** Pesan lewat WhatsApp dan apakah sudah dikirim (dikonfirmasi) ke warung. */
+  viaWhatsapp: boolean;
+  whatsappConfirmed: boolean;
 };
 
 const MAX_QTY = 99;
@@ -83,6 +88,13 @@ export async function createOrder(
   assertUser(paymentMethod.enumValues.includes(input.paymentMethod), "Pilih metode pembayaran Cash atau QRIS");
   assertUser(orderSource.enumValues.includes(input.source), "Sumber pesanan tidak dikenal");
   assertUser(Array.isArray(input.items) && input.items.length > 0, "Pilih minimal satu menu");
+  const viaWhatsapp = input.viaWhatsapp === true;
+  if (viaWhatsapp) {
+    assertUser(customerPhone, "Nomor WhatsApp wajib diisi untuk pesan lewat WhatsApp");
+    assertUser((await getSettings(db)).whatsappNumber, "Maaf kak, warung belum bisa menerima pesanan lewat WhatsApp");
+  }
+  // Pesanan lewat WhatsApp selalu dibungkus.
+  const finalServiceType: ServiceType = viaWhatsapp ? "TAKEAWAY" : input.serviceType;
   if (input.source === "PEMBELI") {
     assertUser((await getShopStatus(db, now)).isOpen, "Maaf kak, warung sedang tutup. Silakan pesan saat kami buka.");
   }
@@ -126,7 +138,8 @@ export async function createOrder(
             customerName,
             customerPhone,
             note,
-            serviceType: input.serviceType,
+            serviceType: finalServiceType,
+            viaWhatsapp,
             paymentMethod: input.paymentMethod,
             source: input.source,
             total,
@@ -164,9 +177,11 @@ export async function listOrdersForAdmin(
   db: Db,
   opts: { date: string; status?: OrderStatus[] },
 ): Promise<AdminOrder[]> {
+  // Pesanan lewat WhatsApp yang belum dikirim pembeli belum dianggap masuk.
+  const visible = or(eq(orders.viaWhatsapp, false), isNotNull(orders.whatsappConfirmedAt));
   const where = opts.status?.length
-    ? and(eq(orders.businessDate, opts.date), inArray(orders.status, opts.status))
-    : eq(orders.businessDate, opts.date);
+    ? and(eq(orders.businessDate, opts.date), inArray(orders.status, opts.status), visible)
+    : and(eq(orders.businessDate, opts.date), visible);
   const rows = await db.select().from(orders).where(where).orderBy(desc(orders.id));
   return toAdminOrders(db, rows);
 }
@@ -196,7 +211,17 @@ export async function getPublicOrder(db: Db, token: string): Promise<PublicOrder
     qrisImageUrl: o.paymentMethod === "QRIS" ? imageUrl(settings.qrisImageId) : null,
     shopName: settings.shopName,
     shopWhatsapp: settings.whatsappNumber,
+    viaWhatsapp: o.viaWhatsapp,
+    whatsappConfirmed: !o.viaWhatsapp || o.whatsappConfirmedAt !== null,
   };
+}
+
+/** Pembeli menekan "Kirim pesanan lewat WhatsApp": pesanan mulai masuk ke papan kasir. */
+export async function confirmWhatsappOrder(db: Db, token: string, now: Date = new Date()): Promise<void> {
+  const [o] = typeof token === "string" ? await db.select().from(orders).where(eq(orders.publicToken, token)) : [];
+  if (!o) throw new UserError("Pesanan tidak ditemukan");
+  if (!o.viaWhatsapp || o.whatsappConfirmedAt) return;
+  await db.update(orders).set({ whatsappConfirmedAt: now }).where(eq(orders.id, o.id));
 }
 
 export async function markOrderPaid(

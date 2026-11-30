@@ -22,6 +22,8 @@ type Props = {
   menus: PublicMenu[];
   mode: "pembeli" | "kasir";
   initialServiceType: ServiceType | null;
+  /** Pesan lewat WhatsApp: nomor WA wajib, dibungkus, dikirim ke warung lewat WhatsApp setelah dibuat. */
+  viaWhatsapp?: boolean;
   action: (prev: OrderFormState, formData: FormData) => Promise<OrderFormState>;
 };
 
@@ -51,7 +53,7 @@ export function clearCart(mode: "pembeli" | "kasir") {
   }
 }
 
-export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
+export function OrderForm({ menus, mode, initialServiceType, viaWhatsapp = false, action }: Props) {
   const storageKey = `keranjang:${mode}`;
   const [cart, setCart] = useState<Record<number, number>>({});
   const [step, setStep] = useState<"pilih" | "bayar">("pilih");
@@ -124,6 +126,7 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
       <form action={formAction} className="px-4 pt-4 pb-32">
         <input type="hidden" name="items" value={JSON.stringify(lines.map((l) => ({ menuId: l.menu.id, quantity: l.qty })))} />
         <input type="hidden" name="serviceType" value={serviceType} />
+        {viaWhatsapp && <input type="hidden" name="viaWhatsapp" value="1" />}
         <button type="button" onClick={() => setStep("pilih")} className="text-daun font-semibold py-2">
           ‹ Ubah pesanan
         </button>
@@ -145,7 +148,7 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
             ))}
           </div>
         ) : (
-          <p className="text-abu">{SERVICE_LABEL[serviceType]}</p>
+          <p className="text-abu">{viaWhatsapp ? "Pesan lewat WhatsApp, dibungkus" : SERVICE_LABEL[serviceType]}</p>
         )}
 
         <ul className="mt-4 divide-y divide-garis rounded-2xl bg-white border border-garis">
@@ -182,9 +185,10 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
 
         <label className="mt-4 block">
           <span className="font-semibold">Nomor WhatsApp</span>
-          <span className="text-abu"> (boleh dikosongkan)</span>
+          {!viaWhatsapp && <span className="text-abu"> (boleh dikosongkan)</span>}
           <input
             name="customerPhone"
+            required={viaWhatsapp}
             type="tel"
             inputMode="tel"
             autoComplete="tel"
@@ -195,7 +199,11 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
             className="mt-1 w-full rounded-xl border-2 border-garis bg-white px-4 py-3 text-lg focus:border-daun outline-none"
           />
           <span className="mt-1 block text-sm text-abu">
-            {mode === "pembeli" ? "Kami kabari lewat WhatsApp saat pesanan sudah siap." : "Untuk mengabari pembeli saat pesanan siap."}
+            {viaWhatsapp
+              ? "Wajib diisi. Pesanan dikonfirmasi lewat WhatsApp dan kami kabari saat sudah siap."
+              : mode === "pembeli"
+                ? "Kami kabari lewat WhatsApp saat pesanan sudah siap."
+                : "Untuk mengabari pembeli saat pesanan siap."}
           </span>
         </label>
 
@@ -268,7 +276,7 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
               disabled={pending}
               className="w-full rounded-2xl bg-daun py-4 text-lg font-bold text-white disabled:opacity-60 active:bg-daun-tua"
             >
-              {pending ? "Mengirim pesanan…" : `Kirim pesanan ${formatRupiah(total)}`}
+              {pending ? "Mengirim pesanan…" : viaWhatsapp ? `Buat pesanan ${formatRupiah(total)}` : `Kirim pesanan ${formatRupiah(total)}`}
             </button>
           </div>
         </div>
@@ -285,7 +293,7 @@ export function OrderForm({ menus, mode, initialServiceType, action }: Props) {
       )}
       {mode === "pembeli" && (
         <p className="px-4 pt-4 text-abu">
-          {SERVICE_LABEL[serviceType]}.{" "}
+          {viaWhatsapp ? "Pesan lewat WhatsApp (dibungkus)" : SERVICE_LABEL[serviceType]}.{" "}
           <Link href="/" className="text-daun font-semibold underline-offset-2 hover:underline">
             Ganti
           </Link>

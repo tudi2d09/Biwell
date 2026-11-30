@@ -34,6 +34,81 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
 
   const status = STATUS[order.status];
   const waiting = order.status === "MENUNGGU_BAYAR";
+  // Pesan lewat WhatsApp yang belum dikirim: pesanan belum masuk ke warung.
+  const needsWhatsapp = order.viaWhatsapp && !order.whatsappConfirmed;
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  /** Buka WhatsApp warung dengan pesan berisi data pesanan (di dalam ketukan agar tidak diblokir). */
+  function openShopChat() {
+    const text = buyerToShopMessage(
+      { ...order, items: order.items.map((i) => ({ name: i.name, quantity: i.quantity })) },
+      order.shopName,
+      window.location.href,
+    );
+    window.open(waLink(order.shopWhatsapp!, text), "_blank", "noopener");
+  }
+
+  async function sendViaWhatsapp() {
+    setConfirmError(null);
+    openShopChat();
+    try {
+      const res = await fetch(`/api/pesanan/${token}/konfirmasi-wa`, { method: "POST" });
+      if (!res.ok) throw new Error();
+      setOrder(await res.json());
+    } catch {
+      setConfirmError("Pesanan belum tercatat di warung. Periksa internet, lalu tekan tombol di atas sekali lagi.");
+    }
+  }
+
+  if (needsWhatsapp && order.status !== "BATAL") {
+    return (
+      <div className="px-4 pt-6 pb-12">
+        <div className="rounded-3xl border-2 border-[#1f8f4e] bg-white px-5 py-6">
+          <p className="font-semibold text-[#1f8f4e]">Langkah terakhir</p>
+          <h1 className="mt-1 text-2xl font-extrabold leading-snug">Kirim pesanan {order.number} lewat WhatsApp</h1>
+          <p className="mt-2 text-abu">
+            Pesananmu <strong className="text-tinta">belum diterima warung</strong> sebelum kamu menekan tombol di bawah dan mengirim pesannya di WhatsApp.
+          </p>
+          <button
+            type="button"
+            onClick={() => void sendViaWhatsapp()}
+            className="mt-5 flex w-full items-center justify-center gap-3 rounded-2xl bg-[#1f8f4e] py-4 text-lg font-bold text-white active:brightness-95"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+              <path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1z" />
+              <path d="M9 9.5c.3 1.8 1.7 3.4 3.6 4.2l1.2-1.1 1.7.8-.4 1.6c-3.1.2-6.6-2.8-6.9-6l1.6-.5.8 1.7z" fill="currentColor" stroke="none" />
+            </svg>
+            Kirim pesanan lewat WhatsApp
+          </button>
+          {confirmError && (
+            <p role="alert" className="mt-3 font-semibold text-sambal">
+              {confirmError}
+            </p>
+          )}
+          <p className="mt-3 text-sm text-abu">Di WhatsApp, pesan sudah terisi otomatis. Tinggal tekan Kirim.</p>
+        </div>
+
+        <section className="mt-6 rounded-2xl bg-white border border-garis">
+          <h2 className="px-4 pt-3 font-bold">Rincian</h2>
+          <ul className="divide-y divide-garis">
+            {order.items.map((i) => (
+              <li key={i.name} className="flex justify-between gap-3 px-4 py-2">
+                <span>
+                  {i.quantity} × {i.name}
+                </span>
+                <span className="tabular-nums">{formatRupiah(i.quantity * i.unitPrice)}</span>
+              </li>
+            ))}
+            <li className="flex justify-between px-4 py-3 font-extrabold">
+              <span>Total ({order.paymentMethod === "CASH" ? "Cash" : "QRIS"})</span>
+              <span className="tabular-nums">{formatRupiah(order.total)}</span>
+            </li>
+          </ul>
+          {order.note && <p className="border-t border-garis px-4 py-3 text-abu">Catatan: {order.note}</p>}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="px-4 pt-6 pb-12">
@@ -74,14 +149,7 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
       {order.shopWhatsapp && order.status !== "BATAL" && (
         <button
           type="button"
-          onClick={() => {
-            const text = buyerToShopMessage(
-              { ...order, items: order.items.map((i) => ({ name: i.name, quantity: i.quantity })) },
-              order.shopName,
-              window.location.href,
-            );
-            window.open(waLink(order.shopWhatsapp!, text), "_blank", "noopener");
-          }}
+          onClick={openShopChat}
           className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl bg-[#1f8f4e] py-4 text-lg font-bold text-white active:brightness-95"
         >
           <svg viewBox="0 0 24 24" aria-hidden className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">

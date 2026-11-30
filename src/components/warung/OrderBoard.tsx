@@ -291,7 +291,10 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
               <div className="flex items-start gap-3">
                 <span className="rounded-xl bg-kunyit px-3 py-1 text-2xl font-extrabold tabular-nums">{o.number}</span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-lg font-bold truncate">{o.customerName}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-lg font-bold truncate">{o.customerName}</span>
+                    {o.viaWhatsapp && <span className="shrink-0 rounded-md bg-[#1f8f4e] px-1.5 py-0.5 text-xs font-bold text-white">WA</span>}
+                  </span>
                   <span className="block text-sm text-abu">
                     {o.serviceType === "DINE_IN" ? "Makan di tempat" : "Dibungkus"}, {formatWibTime(new Date(o.createdAt))}
                     {o.source === "KASIR" ? ", dibuat kasir" : ""}

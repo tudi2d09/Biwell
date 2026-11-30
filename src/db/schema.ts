@@ -133,6 +133,9 @@ export const orders = pgTable(
     customerName: text("customer_name").notNull(),
     /** Nomor WhatsApp pembeli (format 62…), opsional. */
     customerPhone: text("customer_phone"),
+    /** Pesanan lewat WhatsApp: baru masuk ke warung setelah pembeli menekan tombol kirim ke WhatsApp. */
+    viaWhatsapp: boolean("via_whatsapp").notNull().default(false),
+    whatsappConfirmedAt: timestamp("whatsapp_confirmed_at", { withTimezone: true }),
     note: text("note"),
     serviceType: serviceType("service_type").notNull(),
     paymentMethod: paymentMethod("payment_method").notNull(),
