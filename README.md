@@ -54,6 +54,10 @@ Untuk mencoba dari HP di jaringan Wi-Fi yang sama, buka `http://<IP-komputer>:30
    ```
 5. Buka `APP_URL/warung`, login, lalu isi stok, menu, dan gambar QRIS di **Pengaturan**.
 
+### Koneksi database di Vercel
+
+Produksi memakai driver `pg` dengan `attachDatabasePool` dari `@vercel/functions`, plus batas waktu (koneksi 10 dtk, query 15 dtk, koneksi menganggur ditutup setelah 5 dtk). Ini mencegah halaman menggantung karena koneksi ke pooler Supabase terputus diam-diam saat server Vercel dibekukan. Pastikan **Fluid compute** aktif di Vercel: Project → Settings → Functions.
+
 ## Buka/tutup warung
 
 Di halaman **Pesanan** (warung) ada tombol **Tutup warung / Buka warung**. Saat tutup, pembeli yang membuka aplikasi melihat emotikon sedih dengan pesan:

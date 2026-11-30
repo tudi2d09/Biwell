@@ -1,4 +1,4 @@
-import { isPgliteUrl, pgliteDir } from "../src/db/client";
+import { isPgliteUrl, pgliteDir, pgPoolConfig } from "../src/db/client";
 import * as schema from "../src/db/schema";
 
 async function main() {
@@ -11,12 +11,12 @@ async function main() {
     await migrate(drizzle(client, { schema }), { migrationsFolder: "drizzle" });
     await client.close();
   } else {
-    const { default: postgres } = await import("postgres");
-    const { drizzle } = await import("drizzle-orm/postgres-js");
-    const { migrate } = await import("drizzle-orm/postgres-js/migrator");
-    const client = postgres(url, { max: 1 });
-    await migrate(drizzle(client, { schema }), { migrationsFolder: "drizzle" });
-    await client.end();
+    const { Pool } = await import("pg");
+    const { drizzle } = await import("drizzle-orm/node-postgres");
+    const { migrate } = await import("drizzle-orm/node-postgres/migrator");
+    const pool = new Pool({ ...pgPoolConfig(url), max: 1, query_timeout: 120_000 });
+    await migrate(drizzle(pool, { schema }), { migrationsFolder: "drizzle" });
+    await pool.end();
   }
   console.log("Migrasi database selesai.");
 }

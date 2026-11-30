@@ -1,4 +1,5 @@
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import type { PoolConfig } from "pg";
 import * as schema from "./schema";
 
 // Tipe bersama untuk PGlite (dev/tes) dan Postgres (produksi).
@@ -20,6 +21,27 @@ export function isPgliteUrl(url: string): boolean {
   return url === "" || url.startsWith("pglite:");
 }
 
+/**
+ * Konfigurasi pool PostgreSQL (driver `pg`) untuk produksi di Vercel + Supabase pooler.
+ * Batas waktu memastikan query tidak pernah menggantung sampai fungsi Vercel habis waktu (300 dtk):
+ * koneksi menganggur ditutup cepat agar tidak "basi" saat server dibekukan.
+ */
+export function pgPoolConfig(url: string): PoolConfig {
+  const parsed = new URL(url);
+  const sslmode = parsed.searchParams.get("sslmode");
+  parsed.searchParams.delete("sslmode");
+  return {
+    connectionString: sslmode ? parsed.toString() : url,
+    // pg baru memperlakukan sslmode=require sebagai verifikasi sertifikat ketat; pooler Supabase memakai CA sendiri.
+    ...(sslmode && sslmode !== "disable" ? { ssl: { rejectUnauthorized: false } } : {}),
+    max: 5,
+    idleTimeoutMillis: 5_000,
+    connectionTimeoutMillis: 10_000,
+    query_timeout: 15_000,
+    keepAlive: true,
+  };
+}
+
 /** Folder data PGlite; folder induknya dibuat bila belum ada. */
 export async function pgliteDir(url: string): Promise<string> {
   const dir = url.startsWith("pglite:") ? url.slice("pglite:".length) : ".data/pglite";
@@ -37,9 +59,15 @@ async function connect(): Promise<Db> {
     const { drizzle } = await import("drizzle-orm/pglite");
     return drizzle(new PGlite(await pgliteDir(url)), { schema }) as unknown as Db;
   }
-  const { default: postgres } = await import("postgres");
-  const { drizzle } = await import("drizzle-orm/postgres-js");
-  return drizzle(postgres(url, { max: 5, prepare: false }), { schema }) as unknown as Db;
+  const { Pool } = await import("pg");
+  const { drizzle } = await import("drizzle-orm/node-postgres");
+  const pool = new Pool(pgPoolConfig(url));
+  // Koneksi rusak/terputus di pool tidak boleh menjatuhkan server; pool membuat koneksi baru.
+  pool.on("error", (err) => console.error("[db] koneksi pool error:", err.message));
+  // Vercel Fluid compute: tutup koneksi menganggur sebelum server dibekukan.
+  const { attachDatabasePool } = await import("@vercel/functions");
+  attachDatabasePool(pool);
+  return drizzle(pool, { schema }) as unknown as Db;
 }
 
 /** Koneksi database bersama untuk aplikasi. */
