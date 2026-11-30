@@ -4,11 +4,11 @@ import { createTestDb } from "./test-db";
 import { ingredients, settings } from "./schema";
 
 describe("schema database", () => {
-  it("settings punya nilai default YANBENJO dan kertas 58 mm", async () => {
+  it("settings punya nilai default Biwell Shot dan kertas 58 mm", async () => {
     const db = await createTestDb();
     await db.insert(settings).values({ id: 1 });
     const [row] = await db.select().from(settings).where(eq(settings.id, 1));
-    expect(row.shopName).toBe("YANBENJO");
+    expect(row.shopName).toBe("Biwell Shot");
     expect(row.paperWidth).toBe(58);
     expect(row.autoPrint).toBe(true);
   });
@@ -19,11 +19,13 @@ describe("schema database", () => {
       name: "Minyak",
       unit: "liter",
       stock: 1.5,
+      purchasePrice: 18000,
+      purchaseQty: 1,
       pricePerUnit: 18000,
       lowStockThreshold: 1,
     });
     const [row] = await db.select().from(ingredients);
     expect(row.stock).toBe(1.5);
-    expect(row.legacyMarginPercent).toBe(10);
+    expect(row.pricePerUnit).toBe(18000);
   });
 });

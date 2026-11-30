@@ -18,13 +18,13 @@ async function ShopName() {
   );
 }
 
-/** Kepala halaman pembeli: logo (bila ada) dan nama warung. */
+/** Kepala halaman pembeli: logo (bila ada) dan nama toko. */
 export function ShopHeader() {
   return (
     <header className="bg-daun text-white">
       <div className="mx-auto max-w-xl px-4 h-14 flex items-center">
         <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
-          <Suspense fallback={<span>YANBENJO</span>}>
+          <Suspense fallback={<span>Biwell Shot</span>}>
             <ShopName />
           </Suspense>
         </Link>

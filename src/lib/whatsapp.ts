@@ -1,4 +1,5 @@
 import { formatRupiah } from "./money";
+import { serviceLabel, type ServiceType } from "./service";
 
 export const INVALID_WA_NUMBER = "Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890";
 
@@ -31,27 +32,30 @@ export function formatWaNumber(number: string): string {
 export type WaOrder = {
   number: string;
   customerName: string;
-  serviceType: "DINE_IN" | "TAKEAWAY";
+  serviceType: ServiceType;
+  deliveryAddress?: string | null;
   paymentMethod: "CASH" | "QRIS";
   total: number;
   items: Array<{ name: string; quantity: number }>;
   note: string | null;
 };
 
-/** Pesan dari pembeli ke WhatsApp warung setelah memesan. */
+/** Pesan dari pembeli ke WhatsApp toko setelah memesan. */
 export function buyerToShopMessage(order: WaOrder, shopName: string, statusUrl: string): string {
   const lines = [
     `Halo ${shopName}, saya ${order.customerName}.`,
-    `Pesanan ${order.number} (${order.serviceType === "DINE_IN" ? "Makan di tempat" : "Dibungkus"}):`,
+    `Pesanan ${order.number} (${serviceLabel(order.serviceType)}):`,
     ...order.items.map((i) => `- ${i.quantity}× ${i.name}`),
     `Total ${formatRupiah(order.total)}, bayar ${order.paymentMethod === "CASH" ? "Cash" : "QRIS"}.`,
   ];
+  if (order.deliveryAddress) lines.push(`Antar ke: ${order.deliveryAddress}`);
   if (order.note) lines.push(`Catatan: ${order.note}`);
   lines.push(`Status pesanan: ${statusUrl}`);
   return lines.join("\n");
 }
 
-/** Pesan dari warung ke pembeli saat pesanan selesai/siap. */
+/** Pesan dari toko ke pembeli saat pesanan selesai/siap. */
 export function readyMessage(order: WaOrder, shopName: string): string {
-  return [`Halo kak ${order.customerName}, pesanan ${order.number} di ${shopName} sudah siap.`, "Terima kasih sudah memesan 🙏"].join("\n");
+  const status = order.serviceType === "DELIVERY" ? "sudah siap dan segera diantar" : "sudah siap diambil";
+  return [`Halo kak ${order.customerName}, pesanan ${order.number} di ${shopName} ${status}.`, "Terima kasih sudah memesan 🙏"].join("\n");
 }

@@ -1,11 +1,11 @@
-import { addDays, wibDate } from "./dates";
+import { addDays, TIME_ZONE, wibDate } from "./dates";
 
 export const CLOSED_MESSAGE_SAME_DAY = "Maaf kak, tolong pesan saat kami buka besok ya";
 export const CLOSED_MESSAGE_NEXT_DAY = "Maaf kak, kami sebentar lagi siap";
 
 /**
- * Pesan untuk pembeli saat warung ditutup manual (tanpa jadwal).
- * Hari yang sama dengan saat ditutup → "buka besok"; sudah berganti hari (WIB) → "sebentar lagi siap".
+ * Pesan untuk pembeli saat toko ditutup manual (tanpa jadwal).
+ * Hari yang sama dengan saat ditutup → "buka besok"; sudah berganti hari (WITA) → "sebentar lagi siap".
  */
 export function closedMessage(closedAt: Date | null, now: Date): string {
   if (closedAt && wibDate(closedAt) === wibDate(now)) return CLOSED_MESSAGE_SAME_DAY;
@@ -16,7 +16,7 @@ export type ShopStatusInput = {
   /** Status dari tombol buka/tutup manual. */
   isOpen: boolean;
   closedAt: Date | null;
-  /** Jadwal otomatis (WIB, setiap hari). */
+  /** Jadwal otomatis (WITA, setiap hari). */
   scheduleEnabled: boolean;
   openTime: string;
   closeTime: string;
@@ -43,13 +43,13 @@ function minutes(t: string): number {
   return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 }
 
-/** Jam HH:MM pada tanggal WIB tertentu → Date. */
+/** Jam HH:MM pada tanggal WITA tertentu → Date. */
 function atWib(date: string, time: string): Date {
-  return new Date(`${date}T${time}:00+07:00`);
+  return new Date(`${date}T${time}:00+08:00`);
 }
 
 function wibMinutesOfDay(d: Date): number {
-  const t = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+  const t = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
   return minutes(t.replace(/^24/, "00"));
 }
 
@@ -83,7 +83,7 @@ export function nextScheduleChange(s: ShopStatusInput, after: Date): Date | null
   return firstAfter([...opens, ...closes], after, false);
 }
 
-/** Status warung yang berlaku sekarang: jadwal otomatis, tombol manual, atau penimpaan manual atas jadwal. */
+/** Status toko yang berlaku sekarang: jadwal otomatis, tombol manual, atau penimpaan manual atas jadwal. */
 export function shopStatus(s: ShopStatusInput, now: Date): ShopStatus {
   if (!s.scheduleEnabled) {
     return { isOpen: s.isOpen, message: s.isOpen ? null : closedMessage(s.closedAt, now), nextChange: null, manualOverride: false };

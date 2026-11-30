@@ -5,50 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1794895100737,
+      "when": 1796049257794,
       "tag": "0000_init",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1795326279083,
-      "tag": "0001_margin_menu",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1795329564568,
-      "tag": "0002_deskripsi_menu",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1795393964646,
-      "tag": "0003_buka_tutup",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1795584696651,
-      "tag": "0004_whatsapp",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1795742633101,
-      "tag": "0005_jadwal_buka",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1796013321142,
-      "tag": "0006_pesan_wa",
       "breakpoints": true
     }
   ]

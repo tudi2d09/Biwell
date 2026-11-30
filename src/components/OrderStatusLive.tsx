@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PublicOrder } from "@/server/orders";
 import { formatRupiah } from "@/lib/money";
+import { serviceLabel } from "@/lib/service";
 import { buyerToShopMessage, waLink } from "@/lib/whatsapp";
 import { clearCart } from "./OrderForm";
 
@@ -34,11 +35,11 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
 
   const status = STATUS[order.status];
   const waiting = order.status === "MENUNGGU_BAYAR";
-  // Pesan lewat WhatsApp yang belum dikirim: pesanan belum masuk ke warung.
+  // Pesan lewat WhatsApp yang belum dikirim: pesanan belum masuk ke toko.
   const needsWhatsapp = order.viaWhatsapp && !order.whatsappConfirmed;
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
-  /** Buka WhatsApp warung dengan pesan berisi data pesanan (di dalam ketukan agar tidak diblokir). */
+  /** Buka WhatsApp toko dengan pesan berisi data pesanan (di dalam ketukan agar tidak diblokir). */
   function openShopChat() {
     const text = buyerToShopMessage(
       { ...order, items: order.items.map((i) => ({ name: i.name, quantity: i.quantity })) },
@@ -56,7 +57,7 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
       if (!res.ok) throw new Error();
       setOrder(await res.json());
     } catch {
-      setConfirmError("Pesanan belum tercatat di warung. Periksa internet, lalu tekan tombol di atas sekali lagi.");
+      setConfirmError("Pesanan belum tercatat di toko. Periksa internet, lalu tekan tombol di atas sekali lagi.");
     }
   }
 
@@ -67,7 +68,7 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
           <p className="font-semibold text-[#1f8f4e]">Langkah terakhir</p>
           <h1 className="mt-1 text-2xl font-extrabold leading-snug">Kirim pesanan {order.number} lewat WhatsApp</h1>
           <p className="mt-2 text-abu">
-            Pesananmu <strong className="text-tinta">belum diterima warung</strong> sebelum kamu menekan tombol di bawah dan mengirim pesannya di WhatsApp.
+            Pesananmu <strong className="text-tinta">belum diterima toko</strong> sebelum kamu menekan tombol di bawah dan mengirim pesannya di WhatsApp.
           </p>
           <button
             type="button"
@@ -116,7 +117,8 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
         <p className="font-semibold">Nomor pesanan</p>
         <p className="text-7xl font-extrabold leading-none tracking-tight tabular-nums">{order.number}</p>
         <p className="mt-3 text-lg font-semibold">{order.customerName}</p>
-        <p>{order.serviceType === "DINE_IN" ? "Makan di tempat" : "Dibungkus"}</p>
+        <p>{serviceLabel(order.serviceType)}</p>
+        {order.deliveryAddress && <p className="mt-1 text-sm text-abu">{order.deliveryAddress}</p>}
         <div
           aria-hidden
           className="absolute inset-x-6 -bottom-[5px] h-[10px] bg-[radial-gradient(circle,var(--color-nasi)_4px,transparent_5px)] bg-[length:16px_10px]"
@@ -129,19 +131,36 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
 
       {waiting && order.paymentMethod === "CASH" && (
         <p className="mt-3 text-lg">
-          Silakan bayar <strong className="tabular-nums">{formatRupiah(order.total)}</strong> di kasir dengan menyebut nomor pesanan{" "}
-          <strong>{order.number}</strong>.
+          {order.serviceType === "DELIVERY" ? (
+            <>
+              Siapkan <strong className="tabular-nums">{formatRupiah(order.total)}</strong> untuk dibayar tunai ke kurir. Ongkos kirim dikonfirmasi oleh toko.
+            </>
+          ) : (
+            <>
+              Silakan bayar <strong className="tabular-nums">{formatRupiah(order.total)}</strong> di kasir dengan menyebut nomor pesanan{" "}
+              <strong>{order.number}</strong>.
+            </>
+          )}
         </p>
       )}
       {waiting && order.paymentMethod === "QRIS" && (
         <div className="mt-3">
           <p className="text-lg">
-            Scan QRIS {order.qrisImageUrl ? "di bawah ini atau di kasir" : "di kasir"}, bayar <strong className="tabular-nums">{formatRupiah(order.total)}</strong>, lalu
-            tunjukkan bukti bayar ke kasir.
+            {order.serviceType === "DELIVERY" ? (
+              <>
+                Scan QRIS {order.qrisImageUrl ? "di bawah ini" : "yang dikirim toko"}, bayar <strong className="tabular-nums">{formatRupiah(order.total)}</strong>, lalu kirim
+                bukti bayar ke WhatsApp toko. Pesanan diantar setelah pembayaran diterima.
+              </>
+            ) : (
+              <>
+                Scan QRIS {order.qrisImageUrl ? "di bawah ini atau di kasir" : "di kasir"}, bayar <strong className="tabular-nums">{formatRupiah(order.total)}</strong>, lalu
+                tunjukkan bukti bayar ke kasir.
+              </>
+            )}
           </p>
           {order.qrisImageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={order.qrisImageUrl} alt="QRIS warung" className="mt-4 mx-auto w-full max-w-xs rounded-2xl border border-garis bg-white p-3" />
+            <img src={order.qrisImageUrl} alt="QRIS toko" className="mt-4 mx-auto w-full max-w-xs rounded-2xl border border-garis bg-white p-3" />
           )}
         </div>
       )}
@@ -156,7 +175,7 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
             <path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1z" />
             <path d="M9 9.5c.3 1.8 1.7 3.4 3.6 4.2l1.2-1.1 1.7.8-.4 1.6c-3.1.2-6.6-2.8-6.9-6l1.6-.5.8 1.7z" fill="currentColor" stroke="none" />
           </svg>
-          Chat warung di WhatsApp
+          Chat toko di WhatsApp
         </button>
       )}
 

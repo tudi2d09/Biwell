@@ -1,12 +1,11 @@
-import type { PaymentMethod } from "@/db/schema";
+import type { PaymentMethod, ServiceType } from "@/db/schema";
+import { round2 } from "./money";
 
 export type PaymentSummary = {
   cash: { total: number; count: number };
   qris: { total: number; count: number };
   grandTotal: number;
 };
-
-export type MenuSales = { menuId: number; name: string; quantity: number; revenue: number };
 
 /** Total uang masuk dipisah per metode pembayaran. */
 export function summarizePayments(orders: Array<{ paymentMethod: PaymentMethod; total: number }>): PaymentSummary {
@@ -20,23 +19,58 @@ export function summarizePayments(orders: Array<{ paymentMethod: PaymentMethod; 
   return s;
 }
 
-/**
- * Peringkat menu menurut porsi terjual (seri → pendapatan, lalu nama).
- * Menu di `includeMenus` yang tidak terjual ikut dengan jumlah 0.
- */
-export function rankMenus(
-  items: Array<{ menuId: number; menuName: string; quantity: number; unitPrice: number }>,
-  includeMenus: Array<{ id: number; name: string }>,
-): MenuSales[] {
-  const byMenu = new Map<number, MenuSales>();
-  for (const m of includeMenus) byMenu.set(m.id, { menuId: m.id, name: m.name, quantity: 0, revenue: 0 });
+export type SalesSummary = {
+  /** Botol terjual. */
+  bottles: number;
+  /** Pendapatan = jumlah harga jual × botol. */
+  revenue: number;
+  /** HPP botol yang terjual (memakai HPP saat dipesan). */
+  cost: number;
+  /** Laba kotor = pendapatan − HPP. */
+  profit: number;
+};
+
+export function summarizeSales(items: Array<{ quantity: number; unitPrice: number; unitCost: number }>): SalesSummary {
+  let bottles = 0;
+  let revenue = 0;
+  let cost = 0;
   for (const i of items) {
-    const row = byMenu.get(i.menuId) ?? { menuId: i.menuId, name: i.menuName, quantity: 0, revenue: 0 };
-    row.quantity += i.quantity;
-    row.revenue += i.quantity * i.unitPrice;
-    byMenu.set(i.menuId, row);
+    bottles += i.quantity;
+    revenue += i.quantity * i.unitPrice;
+    cost += i.quantity * i.unitCost;
   }
-  return [...byMenu.values()].sort(
-    (a, b) => b.quantity - a.quantity || b.revenue - a.revenue || a.name.localeCompare(b.name, "id"),
-  );
+  cost = Math.round(round2(cost));
+  return { bottles, revenue, cost, profit: revenue - cost };
+}
+
+export type ServiceSummary = Record<ServiceType, { orders: number; bottles: number }>;
+
+/** Jumlah pesanan & botol per cara terima (ambil di toko / diantar). */
+export function summarizeServices(
+  orders: Array<{ id: number; serviceType: ServiceType }>,
+  items: Array<{ orderId: number; quantity: number }>,
+): ServiceSummary {
+  const s: ServiceSummary = { PICKUP: { orders: 0, bottles: 0 }, DELIVERY: { orders: 0, bottles: 0 } };
+  const typeOf = new Map(orders.map((o) => [o.id, o.serviceType]));
+  for (const o of orders) s[o.serviceType].orders += 1;
+  for (const i of items) {
+    const t = typeOf.get(i.orderId);
+    if (t) s[t].bottles += i.quantity;
+  }
+  return s;
+}
+
+export type DayRow = SalesSummary & { date: string; orders: number };
+
+/** Satu baris per tanggal dari `dates` (tanggal tanpa penjualan bernilai 0). */
+export function dailySeries(
+  dates: string[],
+  orders: Array<{ id: number; paidDate: string | null }>,
+  items: Array<{ orderId: number; quantity: number; unitPrice: number; unitCost: number }>,
+): DayRow[] {
+  const dateOf = new Map(orders.map((o) => [o.id, o.paidDate]));
+  return dates.map((date) => {
+    const ids = new Set(orders.filter((o) => o.paidDate === date).map((o) => o.id));
+    return { date, orders: ids.size, ...summarizeSales(items.filter((i) => dateOf.get(i.orderId) === date && ids.has(i.orderId))) };
+  });
 }

@@ -18,7 +18,8 @@ const ayam: IngredientInput = {
   name: "Ayam",
   unit: "gram",
   stock: 5000,
-  pricePerUnit: 60,
+  purchasePrice: 60000,
+  purchaseQty: 1000,
   lowStockThreshold: 2000,
 };
 
@@ -31,7 +32,7 @@ describe("bahan (stok)", () => {
   it("dibuat dan terbaca kembali dengan field yang sama", async () => {
     const created = await createIngredient(db, ayam);
     const [row] = await listIngredients(db);
-    expect(row).toMatchObject({ ...ayam, id: created.id, isLow: false });
+    expect(row).toMatchObject({ ...ayam, id: created.id, isLow: false, pricePerUnit: 60 });
   });
 
   it("stok menipis saat stok sama dengan batas peringatan (inklusif)", async () => {
@@ -60,7 +61,8 @@ describe("bahan (stok)", () => {
 
   it.each([
     ["nama kosong", { name: "  " }],
-    ["harga negatif", { pricePerUnit: -1 }],
+    ["harga negatif", { purchasePrice: -1 }],
+    ["isi beli 0", { purchaseQty: 0 }],
     ["batas peringatan negatif", { lowStockThreshold: -1 }],
     ["stok negatif", { stock: -1 }],
     ["satuan tidak dikenal", { unit: "ons" }],
@@ -75,16 +77,16 @@ describe("bahan (stok)", () => {
 
   it("ubah bahan tidak mengubah stok", async () => {
     const { id } = await createIngredient(db, ayam);
-    await updateIngredient(db, id, { name: "Ayam Fillet", unit: "gram", pricePerUnit: 70, lowStockThreshold: 1000 });
+    await updateIngredient(db, id, { name: "Ayam Fillet", unit: "gram", purchasePrice: 70000, purchaseQty: 1000, lowStockThreshold: 1000 });
     const [row] = await listIngredients(db);
-    expect(row).toMatchObject({ name: "Ayam Fillet", pricePerUnit: 70, stock: 5000 });
+    expect(row).toMatchObject({ name: "Ayam Fillet", pricePerUnit: 70, purchasePrice: 70000, stock: 5000 });
   });
 
   it("bahan yang masih dipakai menu tidak bisa dihapus", async () => {
     const { id } = await createIngredient(db, ayam);
     const [menu] = await db.insert(menus).values({ name: "Nasi Ayam" }).returning();
     await db.insert(menuIngredients).values({ menuId: menu.id, ingredientId: id, quantity: 300 });
-    await expect(deleteIngredient(db, id)).rejects.toThrow("Bahan masih dipakai di menu: Nasi Ayam");
+    await expect(deleteIngredient(db, id)).rejects.toThrow("Bahan masih dipakai di resep: Nasi Ayam");
   });
 
   it("bahan yang tidak dipakai bisa dihapus", async () => {
@@ -100,13 +102,13 @@ describe("ganti satuan", () => {
     const [menu] = await db.insert(menus).values({ name: "Nasi Ayam" }).returning();
     await db.insert(menuIngredients).values({ menuId: menu.id, ingredientId: id, quantity: 300 });
     await expect(
-      updateIngredient(db, id, { name: "Ayam", unit: "kg", pricePerUnit: 60, lowStockThreshold: 2000 }),
+      updateIngredient(db, id, { name: "Ayam", unit: "kg", purchasePrice: 60, purchaseQty: 1, lowStockThreshold: 2000 }),
     ).rejects.toThrow("Satuan tidak bisa diganti");
   });
 
   it("satuan bahan yang belum dipakai boleh diganti", async () => {
     const { id } = await createIngredient(db, ayam);
-    await updateIngredient(db, id, { name: "Ayam", unit: "kg", pricePerUnit: 60000, lowStockThreshold: 2 });
+    await updateIngredient(db, id, { name: "Ayam", unit: "kg", purchasePrice: 60000, purchaseQty: 1, lowStockThreshold: 2 });
     expect((await listIngredients(db))[0].unit).toBe("kg");
   });
 });

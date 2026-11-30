@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
-/* Palet warung YANBENJO: daun pisang, kunyit, sambal, nasi. */
+/* Palet Biwell Shot: warna jahe hangat. Nama token dipertahankan dari kode asal (daun = warna utama). */
 @theme {
-  --color-daun: #1f6b3a;
-  --color-daun-tua: #164d2a;
-  --color-daun-muda: #e4efe6;
+  --color-daun: #a8480c;
+  --color-daun-tua: #6f2f06;
+  --color-daun-muda: #fcebd9;
   --color-kunyit: #f2b705;
   --color-kunyit-muda: #fdf3cf;
   --color-sambal: #c8281e;
   --color-sambal-muda: #fbe6e4;
-  --color-nasi: #f7f8f5;
-  --color-tinta: #1a1d1a;
-  --color-abu: #5f665f;
-  --color-garis: #dde2dc;
+  --color-nasi: #fbf7f0;
+  --color-tinta: #221a14;
+  --color-abu: #6a6158;
+  --color-garis: #e8dfd3;
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
 }
 

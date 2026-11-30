@@ -2,7 +2,7 @@ import { requestDb } from "@/server/request-db";
 import { getSettings, getShopStatus } from "@/server/settings";
 import { ClosedScreen } from "./ClosedScreen";
 
-/** Tampilkan isi halaman bila warung buka (jadwal/tombol manual); bila tutup, tampilkan layar tutup. */
+/** Tampilkan isi halaman bila toko buka (jadwal/tombol manual); bila tutup, tampilkan layar tutup. */
 export async function ClosedGate({ children }: { children: React.ReactNode }) {
   const db = await requestDb();
   const status = await getShopStatus(db, new Date());

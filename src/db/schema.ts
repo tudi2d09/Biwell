@@ -25,7 +25,8 @@ import { UNITS, type Unit } from "@/lib/units";
 export { UNITS, type Unit };
 
 export const ingredientUnit = pgEnum("ingredient_unit", UNITS);
-export const serviceType = pgEnum("service_type", ["DINE_IN", "TAKEAWAY"]);
+/** PICKUP = ambil di toko (termasuk beli langsung di toko), DELIVERY = diantar ke alamat pembeli. */
+export const serviceType = pgEnum("service_type", ["PICKUP", "DELIVERY"]);
 export const paymentMethod = pgEnum("payment_method", ["CASH", "QRIS"]);
 export const orderStatus = pgEnum("order_status", [
   "MENUNGGU_BAYAR",
@@ -49,18 +50,18 @@ export const images = pgTable("images", {
 
 export const settings = pgTable("settings", {
   id: integer("id").primaryKey(),
-  shopName: text("shop_name").notNull().default("YANBENJO"),
+  shopName: text("shop_name").notNull().default("Biwell Shot"),
   logoImageId: uuid("logo_image_id").references(() => images.id, { onDelete: "set null" }),
   qrisImageId: uuid("qris_image_id").references(() => images.id, { onDelete: "set null" }),
   paperWidth: integer("paper_width").notNull().default(58),
   autoPrint: boolean("auto_print").notNull().default(true),
-  /** false = warung tutup: pembeli tidak bisa memesan. */
+  /** false = toko tutup: pembeli tidak bisa memesan. */
   isOpen: boolean("is_open").notNull().default(true),
-  /** Nomor WhatsApp Business warung (format 62…), untuk tombol chat dari pembeli. */
+  /** Nomor WhatsApp Business toko (format 62…), untuk tombol chat dari pembeli. */
   whatsappNumber: text("whatsapp_number"),
-  /** Waktu warung terakhir ditutup (untuk memilih pesan "buka besok" / "sebentar lagi siap"). */
+  /** Waktu toko terakhir ditutup (untuk memilih pesan "buka besok" / "sebentar lagi siap"). */
   closedAt: timestamp("closed_at", { withTimezone: true }),
-  /** Jadwal buka/tutup otomatis (WIB, setiap hari). */
+  /** Jadwal buka/tutup otomatis (WITA, setiap hari). */
   scheduleEnabled: boolean("schedule_enabled").notNull().default(false),
   openTime: text("open_time").notNull().default("08:00"),
   closeTime: text("close_time").notNull().default("21:00"),
@@ -80,11 +81,11 @@ export const ingredients = pgTable("ingredients", {
   name: text("name").notNull().unique(),
   unit: ingredientUnit("unit").notNull(),
   stock: numeric("stock", { precision: 14, scale: 3, mode: "number" }).notNull(),
+  /** Harga beli (Rp) untuk `purchaseQty` satuan, seperti di nota belanja. */
+  purchasePrice: numeric("purchase_price", { precision: 14, scale: 2, mode: "number" }).notNull(),
+  purchaseQty: numeric("purchase_qty", { precision: 14, scale: 3, mode: "number" }).notNull(),
+  /** Harga per satuan = harga beli ÷ isi beli. Disimpan agar mudah dihitung. */
   pricePerUnit: numeric("price_per_unit", { precision: 14, scale: 4, mode: "number" }).notNull(),
-  /** Tidak dipakai lagi sejak margin pindah ke menu (2026-11-22). Dibiarkan agar migrasi aman tanpa downtime. */
-  legacyMarginPercent: numeric("margin_percent", { precision: 6, scale: 2, mode: "number" })
-    .notNull()
-    .default(10),
   lowStockThreshold: numeric("low_stock_threshold", {
     precision: 14,
     scale: 3,
@@ -94,21 +95,29 @@ export const ingredients = pgTable("ingredients", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Produk yang dijual. Biwell Shot saat ini punya satu produk (ginger shot 65 ml).
+ * Resep dicatat per batch produksi: HPP per botol = biaya bahan satu batch ÷ botol per batch.
+ */
 export const menus = pgTable("menus", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  category: text("category"),
   /** Deskripsi singkat untuk pembeli (opsional). */
   description: text("description"),
   imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
   active: boolean("active").notNull().default(true),
-  /** Margin menu (%) yang ditambahkan di atas HPP. */
-  marginPercent: numeric("margin_percent", { precision: 6, scale: 2, mode: "number" })
-    .notNull()
-    .default(10),
+  /** Harga jual per botol (Rp), diatur di halaman Harga Produk. */
+  price: integer("price").notNull().default(0),
+  /** Jumlah botol yang dihasilkan satu batch resep. */
+  batchYield: integer("batch_yield").notNull().default(1),
+  /** Botol siap jual. Bertambah saat produksi dicatat, berkurang saat pesanan lunas. */
+  stock: integer("stock").notNull().default(0),
+  /** Peringatan stok botol menipis. */
+  lowStockThreshold: integer("low_stock_threshold").notNull().default(10),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Takaran bahan untuk SATU BATCH produksi. */
 export const menuIngredients = pgTable(
   "menu_ingredients",
   {
@@ -123,6 +132,20 @@ export const menuIngredients = pgTable(
   (t) => [primaryKey({ columns: [t.menuId, t.ingredientId] })],
 );
 
+/** Catatan produksi: menambah stok botol dan mengurangi stok bahan sesuai resep. */
+export const productions = pgTable("productions", {
+  id: serial("id").primaryKey(),
+  menuId: integer("menu_id")
+    .notNull()
+    .references(() => menus.id, { onDelete: "cascade" }),
+  businessDate: date("business_date", { mode: "string" }).notNull(),
+  batches: numeric("batches", { precision: 10, scale: 2, mode: "number" }).notNull(),
+  bottles: integer("bottles").notNull(),
+  /** Biaya bahan seluruh produksi ini (Rp). */
+  cost: numeric("cost", { precision: 14, scale: 2, mode: "number" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const orders = pgTable(
   "orders",
   {
@@ -133,9 +156,11 @@ export const orders = pgTable(
     customerName: text("customer_name").notNull(),
     /** Nomor WhatsApp pembeli (format 62…), opsional. */
     customerPhone: text("customer_phone"),
-    /** Pesanan lewat WhatsApp: baru masuk ke warung setelah pembeli menekan tombol kirim ke WhatsApp. */
+    /** Pesanan lewat WhatsApp: baru masuk ke toko setelah pembeli menekan tombol kirim ke WhatsApp. */
     viaWhatsapp: boolean("via_whatsapp").notNull().default(false),
     whatsappConfirmedAt: timestamp("whatsapp_confirmed_at", { withTimezone: true }),
+    /** Alamat antar, wajib bila serviceType = DELIVERY. */
+    deliveryAddress: text("delivery_address"),
     note: text("note"),
     serviceType: serviceType("service_type").notNull(),
     paymentMethod: paymentMethod("payment_method").notNull(),
@@ -158,6 +183,8 @@ export const orderItems = pgTable("order_items", {
   menuId: integer("menu_id").notNull(),
   menuName: text("menu_name").notNull(),
   unitPrice: integer("unit_price").notNull(),
+  /** HPP per botol saat dipesan, untuk laporan laba. */
+  unitCost: numeric("unit_cost", { precision: 14, scale: 2, mode: "number" }).notNull().default(0),
   quantity: integer("quantity").notNull(),
 });
 
@@ -166,3 +193,4 @@ export type Ingredient = typeof ingredients.$inferSelect;
 export type Menu = typeof menus.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
+export type Production = typeof productions.$inferSelect;

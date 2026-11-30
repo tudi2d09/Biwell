@@ -11,15 +11,15 @@ import {
 
 describe("closedMessage", () => {
   it("masih di hari yang sama dengan saat ditutup", () => {
-    const closedAt = new Date("2026-11-23T14:00:00Z"); // 21.00 WIB
-    const now = new Date("2026-11-23T16:30:00Z"); // 23.30 WIB
+    const closedAt = new Date("2026-11-23T13:00:00Z"); // 21.00 WITA
+    const now = new Date("2026-11-23T15:30:00Z"); // 23.30 WITA
     expect(closedMessage(closedAt, now)).toBe("Maaf kak, tolong pesan saat kami buka besok ya");
     expect(CLOSED_MESSAGE_SAME_DAY).toBe("Maaf kak, tolong pesan saat kami buka besok ya");
   });
 
-  it("sudah berganti hari (WIB) sejak ditutup", () => {
-    const closedAt = new Date("2026-11-23T14:00:00Z"); // 21.00 WIB tgl 23
-    const now = new Date("2026-11-23T17:10:00Z"); // 00.10 WIB tgl 24
+  it("sudah berganti hari (WITA) sejak ditutup", () => {
+    const closedAt = new Date("2026-11-23T13:00:00Z"); // 21.00 WITA tgl 23
+    const now = new Date("2026-11-23T16:10:00Z"); // 00.10 WITA tgl 24
     expect(closedMessage(closedAt, now)).toBe("Maaf kak, kami sebentar lagi siap");
     expect(CLOSED_MESSAGE_NEXT_DAY).toBe("Maaf kak, kami sebentar lagi siap");
   });
@@ -29,8 +29,8 @@ describe("closedMessage", () => {
   });
 });
 
-// Waktu WIB → Date (WIB = UTC+7).
-const wib = (s: string) => new Date(`${s}:00+07:00`);
+// Waktu WITA → Date (WITA = UTC+8).
+const wib = (s: string) => new Date(`${s}:00+08:00`);
 
 const base: ShopStatusInput = {
   isOpen: true,

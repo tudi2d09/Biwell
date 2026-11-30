@@ -5,7 +5,7 @@ export const SOUND_PRESETS = [
   { id: "dingdong", label: "Ding-dong", hint: "Dua nada seperti bel pintu" },
   { id: "kasir", label: "Kasir", hint: "Tiga nada naik, ceria" },
   { id: "lembut", label: "Lembut", hint: "Denting pelan" },
-  { id: "alarm", label: "Alarm keras", hint: "Untuk warung yang ramai dan bising" },
+  { id: "alarm", label: "Alarm keras", hint: "Untuk toko yang ramai dan bising" },
 ] as const;
 
 export type PresetSound = (typeof SOUND_PRESETS)[number]["id"];

@@ -1,4 +1,4 @@
-/** Layar untuk pembeli saat warung tutup: emotikon abu-abu, sedikit sedih, menangkupkan tangan. */
+/** Layar untuk pembeli saat toko tutup: emotikon abu-abu, sedikit sedih, menangkupkan tangan. */
 export function ClosedScreen({ message, shopName }: { message: string; shopName: string }) {
   return (
     <div className="flex flex-col items-center px-6 pt-14 pb-20 text-center">

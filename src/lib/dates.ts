@@ -1,4 +1,5 @@
-export const TIME_ZONE = "Asia/Jakarta";
+/** Biwell Shot di Bali: WITA (UTC+8). Nama fungsi "wib…" dipertahankan dari kode asal. */
+export const TIME_ZONE = "Asia/Makassar";
 
 const dateFormat = new Intl.DateTimeFormat("en-CA", {
   timeZone: TIME_ZONE,
@@ -7,7 +8,7 @@ const dateFormat = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-/** Tanggal WIB dalam format YYYY-MM-DD. */
+/** Tanggal WITA dalam format YYYY-MM-DD. */
 export function wibDate(d: Date): string {
   return dateFormat.format(d);
 }
@@ -29,13 +30,13 @@ const dateTimeFormat = new Intl.DateTimeFormat("id-ID", {
   hour12: false,
 });
 
-/** Contoh: "17/11/2026 12:05" (WIB). */
+/** Contoh: "17/11/2026 12:05" (WITA). */
 export function formatWibDateTime(d: Date): string {
   const parts = Object.fromEntries(dateTimeFormat.formatToParts(d).map((p) => [p.type, p.value]));
   return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}`;
 }
 
-/** Contoh: "12:05" (WIB). */
+/** Contoh: "12:05" (WITA). */
 export function formatWibTime(d: Date): string {
   return formatWibDateTime(d).slice(11);
 }

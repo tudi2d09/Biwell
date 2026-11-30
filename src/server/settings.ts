@@ -14,13 +14,13 @@ export async function getSettings(db: Db): Promise<Settings> {
   return again;
 }
 
-/** Status warung yang berlaku sekarang (jadwal otomatis + tombol manual). */
+/** Status toko yang berlaku sekarang (jadwal otomatis + tombol manual). */
 export async function getShopStatus(db: Db, now: Date = new Date()): Promise<ShopStatus> {
   return shopStatus(await getSettings(db), now);
 }
 
 /**
- * Buka atau tutup warung untuk pesanan pembeli.
+ * Buka atau tutup toko untuk pesanan pembeli.
  * Bila jadwal aktif, tombol ini menimpa jadwal sampai jadwal berubah berikutnya.
  */
 export async function setShopOpen(db: Db, open: boolean, now: Date = new Date()): Promise<Settings> {
@@ -57,7 +57,7 @@ export async function updateSettings(db: Db, patch: Partial<Omit<Settings, "id">
   }
   if (patch.shopName !== undefined) {
     patch = { ...patch, shopName: patch.shopName.trim() };
-    assertUser(patch.shopName!.length > 0 && patch.shopName!.length <= 40, "Nama warung wajib diisi (maks 40 karakter)");
+    assertUser(patch.shopName!.length > 0 && patch.shopName!.length <= 40, "Nama toko wajib diisi (maks 40 karakter)");
   }
   await getSettings(db);
   const [row] = await db.update(settings).set(patch).where(eq(settings.id, 1)).returning();

@@ -35,35 +35,38 @@ describe("waLink", () => {
 const order: WaOrder = {
   number: "#001",
   customerName: "Angky",
-  serviceType: "TAKEAWAY",
+  serviceType: "PICKUP",
   paymentMethod: "QRIS",
-  total: 20000,
-  items: [{ name: "Ayam rempah ½ nasi", quantity: 1 }],
+  total: 45000,
+  items: [{ name: "Biwell Ginger Shot", quantity: 3 }],
   note: null,
 };
 
 describe("pesan WhatsApp", () => {
-  it("pesan pembeli ke warung berisi data pesanan dan link status", () => {
-    const text = buyerToShopMessage(order, "YANBENJO", "https://kasirin-omega.vercel.app/pesanan/abc");
-    expect(text).toContain("Halo YANBENJO, saya Angky.");
-    expect(text).toContain("Pesanan #001 (Dibungkus)");
-    expect(text).toContain("1× Ayam rempah ½ nasi");
-    expect(text).toContain("Total Rp20.000, bayar QRIS");
-    expect(text).toContain("https://kasirin-omega.vercel.app/pesanan/abc");
+  it("pesan pembeli ke toko berisi data pesanan dan link status", () => {
+    const text = buyerToShopMessage(order, "Biwell Shot", "https://biwell.example/pesanan/abc");
+    expect(text).toContain("Halo Biwell Shot, saya Angky.");
+    expect(text).toContain("Pesanan #001 (Ambil di toko)");
+    expect(text).toContain("3× Biwell Ginger Shot");
+    expect(text).toContain("Total Rp45.000, bayar QRIS");
+    expect(text).toContain("https://biwell.example/pesanan/abc");
   });
 
   it("catatan ikut dikirim bila ada", () => {
-    expect(buyerToShopMessage({ ...order, note: "sambal dipisah" }, "YANBENJO", "x")).toContain("Catatan: sambal dipisah");
+    expect(buyerToShopMessage({ ...order, note: "ambil jam 10" }, "Biwell Shot", "x")).toContain("Catatan: ambil jam 10");
   });
 
-  it("pesan siap: cukup bilang pesanan sudah siap", () => {
-    expect(readyMessage(order, "YANBENJO")).toBe("Halo kak Angky, pesanan #001 di YANBENJO sudah siap.\nTerima kasih sudah memesan 🙏");
+  it("alamat antar ikut dikirim bila diantar", () => {
+    const text = buyerToShopMessage({ ...order, serviceType: "DELIVERY", deliveryAddress: "Jl. Pantai Berawa 9, Canggu" }, "Biwell Shot", "x");
+    expect(text).toContain("Pesanan #001 (Diantar)");
+    expect(text).toContain("Antar ke: Jl. Pantai Berawa 9, Canggu");
   });
 
-  it("pesan siap sama untuk makan di tempat, tanpa kata antar ke meja", () => {
-    const text = readyMessage({ ...order, serviceType: "DINE_IN" }, "YANBENJO");
-    expect(text).toBe(readyMessage(order, "YANBENJO"));
-    expect(text).not.toContain("antar");
-    expect(text).not.toContain("diambil");
+  it("pesan siap untuk ambil di toko", () => {
+    expect(readyMessage(order, "Biwell Shot")).toBe("Halo kak Angky, pesanan #001 di Biwell Shot sudah siap diambil.\nTerima kasih sudah memesan 🙏");
+  });
+
+  it("pesan siap untuk pesanan antar", () => {
+    expect(readyMessage({ ...order, serviceType: "DELIVERY" }, "Biwell Shot")).toContain("sudah siap dan segera diantar");
   });
 });

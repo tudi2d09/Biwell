@@ -1,8 +1,17 @@
-import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, desc, gte, inArray, lte } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { menus, orderItems, orders, type PaymentMethod } from "@/db/schema";
+import { orderItems, orders, productions, type PaymentMethod } from "@/db/schema";
 import { addDays } from "@/lib/dates";
-import { rankMenus, summarizePayments, type MenuSales, type PaymentSummary } from "@/lib/report";
+import {
+  dailySeries,
+  summarizePayments,
+  summarizeSales,
+  summarizeServices,
+  type DayRow,
+  type PaymentSummary,
+  type SalesSummary,
+  type ServiceSummary,
+} from "@/lib/report";
 import { assertUser } from "./errors";
 import { toAdminOrders, type AdminOrder } from "./orders";
 
@@ -15,49 +24,54 @@ function paidBetween(from: string, to: string) {
   return and(PAID, gte(orders.paidDate, from), lte(orders.paidDate, to));
 }
 
-async function salesBetween(db: Db, from: string, to: string) {
-  const paid = await db
-    .select({ id: orders.id, paymentMethod: orders.paymentMethod, total: orders.total })
-    .from(orders)
-    .where(paidBetween(from, to));
-  const items = paid.length
-    ? await db.select().from(orderItems).where(inArray(orderItems.orderId, paid.map((o) => o.id)))
-    : [];
-  return { paid, items };
-}
-
-export async function getDailyReport(
-  db: Db,
-  date: string,
-): Promise<{ date: string; payments: PaymentSummary; menuRanking: MenuSales[] }> {
-  const { paid, items } = await salesBetween(db, date, date);
-  return { date, payments: summarizePayments(paid), menuRanking: rankMenus(items, []) };
-}
-
-export async function getThirtyDayReport(
-  db: Db,
-  endDate: string,
-): Promise<{
+export type PeriodReport = {
   startDate: string;
   endDate: string;
+  orders: number;
+  sales: SalesSummary;
   payments: PaymentSummary;
-  ranking: MenuSales[];
-  best: MenuSales | null;
-  worst: MenuSales | null;
-}> {
-  assertUser(DATE_RE.test(endDate), "Format tanggal tidak valid");
-  const startDate = addDays(endDate, -29);
-  const { paid, items } = await salesBetween(db, startDate, endDate);
-  const active = await db.select({ id: menus.id, name: menus.name }).from(menus).where(eq(menus.active, true));
-  const ranking = rankMenus(items, active);
+  services: ServiceSummary;
+  /** Botol diproduksi & biaya bahannya dalam periode ini. */
+  produced: { bottles: number; cost: number };
+  days: DayRow[];
+};
+
+async function periodReport(db: Db, startDate: string, endDate: string): Promise<PeriodReport> {
+  const paid = await db
+    .select({ id: orders.id, paymentMethod: orders.paymentMethod, total: orders.total, serviceType: orders.serviceType, paidDate: orders.paidDate })
+    .from(orders)
+    .where(paidBetween(startDate, endDate));
+  const items = paid.length ? await db.select().from(orderItems).where(inArray(orderItems.orderId, paid.map((o) => o.id))) : [];
+  const made = await db
+    .select({ bottles: productions.bottles, cost: productions.cost })
+    .from(productions)
+    .where(and(gte(productions.businessDate, startDate), lte(productions.businessDate, endDate)));
+  const dates: string[] = [];
+  for (let d = startDate; d <= endDate; d = addDays(d, 1)) dates.push(d);
   return {
     startDate,
     endDate,
+    orders: paid.length,
+    sales: summarizeSales(items),
     payments: summarizePayments(paid),
-    ranking,
-    best: ranking[0] ?? null,
-    worst: ranking.at(-1) ?? null,
+    services: summarizeServices(paid, items),
+    produced: {
+      bottles: made.reduce((s, m) => s + m.bottles, 0),
+      cost: Math.round(made.reduce((s, m) => s + m.cost, 0)),
+    },
+    days: dailySeries(dates, paid, items),
   };
+}
+
+export function getDailyReport(db: Db, date: string): Promise<PeriodReport> {
+  assertUser(DATE_RE.test(date), "Format tanggal tidak valid");
+  return periodReport(db, date, date);
+}
+
+/** 30 hari yang berakhir di `endDate` (termasuk). */
+export function getThirtyDayReport(db: Db, endDate: string): Promise<PeriodReport> {
+  assertUser(DATE_RE.test(endDate), "Format tanggal tidak valid");
+  return periodReport(db, addDays(endDate, -29), endDate);
 }
 
 export async function getPaymentHistory(

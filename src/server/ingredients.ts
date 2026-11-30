@@ -1,13 +1,16 @@
 import { asc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { ingredients, menuIngredients, menus, UNITS, type Ingredient, type Unit } from "@/db/schema";
+import { unitPriceFromPurchase } from "@/lib/pricing";
 import { assertUser, isFiniteNumber, UserError } from "./errors";
 
 export type IngredientInput = {
   name: string;
   unit: Unit;
   stock: number;
-  pricePerUnit: number;
+  /** Harga beli (Rp) untuk `purchaseQty` satuan. Contoh: Rp45.000 untuk 1.000 gram jahe. */
+  purchasePrice: number;
+  purchaseQty: number;
   lowStockThreshold: number;
 };
 
@@ -22,7 +25,8 @@ async function validate(db: Db, input: Omit<IngredientInput, "stock">, exceptId?
   const name = (input.name ?? "").trim();
   assertUser(name.length > 0 && name.length <= 60, "Nama bahan wajib diisi (maks 60 karakter)");
   assertUser((UNITS as readonly string[]).includes(input.unit), "Satuan tidak dikenal");
-  nonNegative(input.pricePerUnit, "Harga per satuan");
+  nonNegative(input.purchasePrice, "Harga beli");
+  assertUser(isFiniteNumber(input.purchaseQty) && input.purchaseQty > 0, "Isi/jumlah beli harus lebih dari 0");
   nonNegative(input.lowStockThreshold, "Batas peringatan stok");
   const dup = await db
     .select({ id: ingredients.id })
@@ -47,7 +51,9 @@ export async function createIngredient(db: Db, input: IngredientInput): Promise<
       name,
       unit: input.unit,
       stock,
-      pricePerUnit: input.pricePerUnit,
+      purchasePrice: input.purchasePrice,
+      purchaseQty: input.purchaseQty,
+      pricePerUnit: unitPriceFromPurchase(input.purchasePrice, input.purchaseQty),
       lowStockThreshold: input.lowStockThreshold,
     })
     .returning();
@@ -60,7 +66,7 @@ export async function updateIngredient(db: Db, id: number, input: Omit<Ingredien
   if (input.unit !== current.unit) {
     const used = await menusUsing(db, id);
     if (used.length > 0) {
-      throw new UserError(`Satuan tidak bisa diganti karena bahan dipakai di menu: ${used.join(", ")}`);
+      throw new UserError(`Satuan tidak bisa diganti karena bahan dipakai di resep: ${used.join(", ")}`);
     }
   }
   await db
@@ -68,7 +74,9 @@ export async function updateIngredient(db: Db, id: number, input: Omit<Ingredien
     .set({
       name,
       unit: input.unit,
-      pricePerUnit: input.pricePerUnit,
+      purchasePrice: input.purchasePrice,
+      purchaseQty: input.purchaseQty,
+      pricePerUnit: unitPriceFromPurchase(input.purchasePrice, input.purchaseQty),
       lowStockThreshold: input.lowStockThreshold,
       updatedAt: new Date(),
     })
@@ -104,7 +112,7 @@ export async function deleteIngredient(db: Db, id: number): Promise<void> {
   await getOrThrow(db, id);
   const used = await menusUsing(db, id);
   if (used.length > 0) {
-    throw new UserError(`Bahan masih dipakai di menu: ${used.join(", ")}`);
+    throw new UserError(`Bahan masih dipakai di resep: ${used.join(", ")}`);
   }
   await db.delete(ingredients).where(eq(ingredients.id, id));
 }

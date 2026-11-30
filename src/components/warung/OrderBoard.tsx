@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdminOrder } from "@/server/orders";
 import { formatNumber, formatRupiah } from "@/lib/money";
 import { formatWibTime, wibDate } from "@/lib/dates";
-import { cancelOrderAction, finishOrder, payOrder, type OrderActionResult } from "@/app/warung/(panel)/actions";
+import { serviceLabel } from "@/lib/service";
+import { cancelOrderAction, finishOrder, payOrder, type OrderActionResult } from "@/app/toko/(panel)/actions";
 import { printReceipt, type PrintSettings } from "./print";
 import { audioUnlocked, playOrderSound, unlockAudio, useSoundPrefs } from "./order-sound";
 import { usePrintOnArrival } from "./print-prefs";
@@ -83,10 +84,10 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
     inFlight.current = true;
     const seq = actionSeq.current;
     try {
-      // Tanggal dihitung ulang setiap kali agar papan ikut berganti hari setelah tengah malam WIB.
+      // Tanggal dihitung ulang setiap kali agar papan ikut berganti hari setelah tengah malam WITA.
       const today = wibDate(new Date());
-      const res = await fetch(`/api/warung/pesanan?date=${today}`, { cache: "no-store" });
-      if (res.status === 401) return router.replace("/warung/login");
+      const res = await fetch(`/api/toko/pesanan?date=${today}`, { cache: "no-store" });
+      if (res.status === 401) return router.replace("/toko/login");
       if (!res.ok || seq !== actionSeq.current) return;
       const data: { orders: AdminOrder[] } = await res.json();
       if (seq !== actionSeq.current) return;
@@ -200,7 +201,7 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
           >
             {sound.enabled ? "Suara pesanan baru: nyala" : "Aktifkan suara pesanan baru"}
           </button>
-          <Link href="/warung/pengaturan#suara" className="text-sm font-semibold text-daun underline-offset-2 hover:underline">
+          <Link href="/toko/pengaturan#suara" className="text-sm font-semibold text-daun underline-offset-2 hover:underline">
             Ganti suara
           </Link>
         </span>
@@ -296,7 +297,7 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
                     {o.viaWhatsapp && <span className="shrink-0 rounded-md bg-[#1f8f4e] px-1.5 py-0.5 text-xs font-bold text-white">WA</span>}
                   </span>
                   <span className="block text-sm text-abu">
-                    {o.serviceType === "DINE_IN" ? "Makan di tempat" : "Dibungkus"}, {formatWibTime(new Date(o.createdAt))}
+                    {serviceLabel(o.serviceType)}, {formatWibTime(new Date(o.createdAt))}
                     {o.source === "KASIR" ? ", dibuat kasir" : ""}
                   </span>
                   {o.customerPhone && (
@@ -325,6 +326,7 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
                   </li>
                 ))}
               </ul>
+              {o.deliveryAddress && <p className="mt-3 rounded-lg bg-nasi px-3 py-2"><span className="font-semibold">Antar ke:</span> {o.deliveryAddress}</p>}
               {o.note && <p className="mt-3 rounded-lg bg-kunyit-muda px-3 py-2 font-semibold">Catatan: {o.note}</p>}
               {o.status === "BATAL" && <p className="mt-3 font-semibold text-sambal">Dibatalkan</p>}
               <div className="mt-4 flex flex-wrap gap-2">

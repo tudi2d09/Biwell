@@ -6,7 +6,7 @@ import { getDb } from "@/db/client";
 import { UserError } from "./errors";
 import { getUserById } from "./users";
 
-export const SESSION_COOKIE = "kasir_session";
+export const SESSION_COOKIE = "biwell_session";
 
 type SessionData = { userId?: number; username?: string };
 
@@ -47,7 +47,7 @@ export async function currentAdmin(): Promise<{ userId: number; username: string
   return user ? { userId: user.id, username: user.username } : null;
 }
 
-/** Wajib dipanggil di setiap halaman, server action, dan route warung. */
+/** Wajib dipanggil di setiap halaman, server action, dan route toko. */
 export async function requireAdmin(): Promise<{ userId: number; username: string }> {
   const admin = await currentAdmin();
   if (!admin) throw new UserError("Silakan login");

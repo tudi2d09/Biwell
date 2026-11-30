@@ -37,7 +37,7 @@ function Card({ qr, url, shopName }: { qr: string; url: string; shopName: string
 }
 
 async function main() {
-  const [url, out = "qr/qr-meja-yanbenjo.png", shopName = "YANBENJO"] = process.argv.slice(2);
+  const [url, out = "qr/qr-meja-yanbenjo.png", shopName = "Biwell Shot"] = process.argv.slice(2);
   if (!url || !/^https?:\/\/[^\s]+$/.test(url)) {
     console.error("Pemakaian: npm run qr:card -- https://alamat-aplikasi.vercel.app [file-keluaran.png]");
     process.exit(1);

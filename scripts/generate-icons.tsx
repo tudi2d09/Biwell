@@ -1,4 +1,4 @@
-// Membuat ikon PWA YANBENJO (PNG) ke public/ dan src/app/.
+// Membuat ikon PWA Biwell Shot (PNG) ke public/ dan src/app/.
 // Jalankan ulang bila desain ikon diubah: npx tsx scripts/generate-icons.tsx
 import { writeFileSync } from "node:fs";
 import { ImageResponse } from "next/og";

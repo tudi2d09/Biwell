@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { addAccount, removeAccount, saveSchedule, savePassword, saveShop, saveShopImage, type SettingsResult } from "@/app/warung/(panel)/pengaturan/actions";
+import { addAccount, removeAccount, saveSchedule, savePassword, saveShop, saveShopImage, type SettingsResult } from "@/app/toko/(panel)/pengaturan/actions";
 import { shrinkFileInput } from "./resize-image";
 import { PasswordInput } from "@/components/PasswordInput";
 
@@ -33,12 +33,12 @@ export function ShopForm({
   return (
     <form action={action} className="grid gap-4">
       <label className="grid gap-1">
-        <span className="font-semibold">Nama warung</span>
+        <span className="font-semibold">Nama toko</span>
         <input name="shopName" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required className={field} />
         <span className="text-sm text-abu">Tampil di aplikasi dan di struk.</span>
       </label>
       <label className="grid gap-1">
-        <span className="font-semibold">Nomor WhatsApp Business warung</span>
+        <span className="font-semibold">Nomor WhatsApp Business toko</span>
         <input
           name="whatsappNumber"
           type="tel"
@@ -82,7 +82,7 @@ export function ScheduleForm({ enabled, openTime, closeTime }: { enabled: boolea
     <form action={action} className="grid gap-4">
       <label className="flex items-center gap-3 font-semibold">
         <input type="checkbox" name="scheduleEnabled" checked={on} onChange={(e) => setOn(e.target.checked)} className="h-5 w-5 accent-daun" />
-        Buka dan tutup warung otomatis sesuai jam
+        Buka dan tutup toko otomatis sesuai jam
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="grid gap-1">
@@ -95,7 +95,7 @@ export function ScheduleForm({ enabled, openTime, closeTime }: { enabled: boolea
         </label>
       </div>
       <p className="text-sm text-abu">
-        Berlaku setiap hari, waktu WIB.{overnight ? " Tutup keesokan harinya (melewati tengah malam)." : ""} Tombol Buka/Tutup di halaman Pesanan tetap bisa
+        Berlaku setiap hari, waktu WITA.{overnight ? " Tutup keesokan harinya (melewati tengah malam)." : ""} Tombol Buka/Tutup di halaman Pesanan tetap bisa
         dipakai dan berlaku sampai jadwal berikutnya.
       </p>
       <div className="flex items-center gap-3">
@@ -120,7 +120,7 @@ export function ImageSetting({ kind, current, hint }: { kind: "logo" | "qris"; c
     <div className="grid gap-3">
       {current ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={current} alt={kind === "logo" ? "Logo warung" : "QRIS warung"} className={`rounded-xl border border-garis bg-white object-contain ${kind === "logo" ? "h-20 w-20" : "h-56 w-56 p-2"}`} />
+        <img src={current} alt={kind === "logo" ? "Logo toko" : "QRIS toko"} className={`rounded-xl border border-garis bg-white object-contain ${kind === "logo" ? "h-20 w-20" : "h-56 w-56 p-2"}`} />
       ) : (
         <p className="text-abu">{kind === "logo" ? "Belum ada logo." : "Belum ada gambar QRIS. Pembeli yang memilih QRIS akan diminta scan QRIS di kasir."}</p>
       )}

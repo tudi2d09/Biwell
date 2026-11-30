@@ -2,8 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, desc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import {
-  ingredients,
-  menuIngredients,
+  menus,
   orderItems,
   orders,
   orderSource,
@@ -16,20 +15,21 @@ import {
   type ServiceType,
 } from "@/db/schema";
 import { wibDate } from "@/lib/dates";
-import { formatQuantity } from "@/lib/money";
 import { normalizeWaNumber } from "@/lib/whatsapp";
 import { formatOrderNumber } from "@/lib/order-number";
 import { assertUser, UserError } from "./errors";
 import { imageUrl } from "./images";
-import { getMenusForOrder } from "./menus";
+import { getProductForOrder } from "./product";
 import { getSettings, getShopStatus } from "./settings";
 
 export type CreateOrderInput = {
   customerName: string;
   /** Nomor WhatsApp pembeli, opsional; ditulis bebas (08…, +62…). */
   customerPhone?: string | null;
-  /** Pesan lewat WhatsApp: wajib nomor WA, masuk ke warung setelah dikonfirmasi lewat WhatsApp. */
+  /** Pesan lewat WhatsApp: wajib nomor WA, masuk ke toko setelah dikonfirmasi lewat WhatsApp. */
   viaWhatsapp?: boolean;
+  /** Alamat antar, wajib bila diantar (DELIVERY). */
+  deliveryAddress?: string | null;
   note?: string | null;
   serviceType: ServiceType;
   paymentMethod: PaymentMethod;
@@ -44,6 +44,7 @@ export type PublicOrder = {
   number: string;
   customerName: string;
   note: string | null;
+  deliveryAddress: string | null;
   serviceType: ServiceType;
   paymentMethod: PaymentMethod;
   status: OrderStatus;
@@ -51,10 +52,10 @@ export type PublicOrder = {
   items: Array<{ name: string; quantity: number; unitPrice: number }>;
   createdAt: Date;
   qrisImageUrl: string | null;
-  /** Nama dan nomor WhatsApp warung untuk tombol "Chat warung". */
+  /** Nama dan nomor WhatsApp toko untuk tombol "Chat toko". */
   shopName: string;
   shopWhatsapp: string | null;
-  /** Pesan lewat WhatsApp dan apakah sudah dikirim (dikonfirmasi) ke warung. */
+  /** Pesan lewat WhatsApp dan apakah sudah dikirim (dikonfirmasi) ke toko. */
   viaWhatsapp: boolean;
   whatsappConfirmed: boolean;
 };
@@ -84,17 +85,23 @@ export async function createOrder(
     throw new UserError((err as Error).message);
   }
   assertUser(!note || note.length <= 200, "Catatan khusus maksimal 200 karakter");
-  assertUser(serviceType.enumValues.includes(input.serviceType), "Pilih makan di tempat atau dibungkus");
+  assertUser(serviceType.enumValues.includes(input.serviceType), "Pilih ambil di toko atau diantar");
+  const deliveryAddress = input.serviceType === "DELIVERY" ? (input.deliveryAddress ?? "").trim() || null : null;
+  if (input.serviceType === "DELIVERY") {
+    assertUser(deliveryAddress, "Alamat antar wajib diisi");
+    assertUser(deliveryAddress.length <= 300, "Alamat antar maksimal 300 karakter");
+    assertUser(customerPhone, "Nomor WhatsApp wajib diisi agar kurir bisa menghubungi");
+  }
   assertUser(paymentMethod.enumValues.includes(input.paymentMethod), "Pilih metode pembayaran Cash atau QRIS");
   assertUser(orderSource.enumValues.includes(input.source), "Sumber pesanan tidak dikenal");
-  assertUser(Array.isArray(input.items) && input.items.length > 0, "Pilih minimal satu menu");
+  assertUser(Array.isArray(input.items) && input.items.length > 0, "Pilih jumlah botol");
   const viaWhatsapp = input.viaWhatsapp === true;
   if (viaWhatsapp) {
     assertUser(customerPhone, "Nomor WhatsApp wajib diisi untuk pesan lewat WhatsApp");
-    assertUser((await getSettings(db)).whatsappNumber, "Maaf kak, warung belum bisa menerima pesanan lewat WhatsApp");
+    assertUser((await getSettings(db)).whatsappNumber, "Maaf kak, toko belum bisa menerima pesanan lewat WhatsApp");
   }
   if (input.source === "PEMBELI") {
-    assertUser((await getShopStatus(db, now)).isOpen, "Maaf kak, warung sedang tutup. Silakan pesan saat kami buka.");
+    assertUser((await getShopStatus(db, now)).isOpen, "Maaf kak, toko sedang tutup. Silakan pesan saat kami buka.");
   }
 
   // Gabungkan item dengan menu yang sama.
@@ -102,19 +109,22 @@ export async function createOrder(
   for (const item of input.items) {
     assertUser(
       Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= MAX_QTY,
-      `Jumlah per menu harus 1 sampai ${MAX_QTY}`,
+      `Jumlah botol harus 1 sampai ${MAX_QTY}`,
     );
     qtyByMenu.set(item.menuId, (qtyByMenu.get(item.menuId) ?? 0) + item.quantity);
   }
-  for (const q of qtyByMenu.values()) assertUser(q <= MAX_QTY, `Jumlah per menu harus 1 sampai ${MAX_QTY}`);
+  for (const q of qtyByMenu.values()) assertUser(q <= MAX_QTY, `Jumlah botol harus 1 sampai ${MAX_QTY}`);
 
-  const menuInfo = await getMenusForOrder(db, [...qtyByMenu.keys()]);
-  const lines = [...qtyByMenu].map(([menuId, quantity]) => {
-    const m = menuInfo.get(menuId);
-    if (!m || !m.active) throw new UserError("Ada menu yang tidak tersedia, silakan muat ulang halaman");
-    if (!m.available) throw new UserError(`Maaf, ${m.name} sedang habis`);
-    return { menuId, menuName: m.name, unitPrice: m.price, quantity };
-  });
+  const lines: Array<{ menuId: number; menuName: string; unitPrice: number; unitCost: number; quantity: number }> = [];
+  for (const [menuId, quantity] of qtyByMenu) {
+    const m = await getProductForOrder(db, menuId);
+    assertUser(m.price > 0, "Harga produk belum diatur. Atur dulu di halaman Harga Produk");
+    if (input.source === "PEMBELI") {
+      if (!m.active || m.stock <= 0) throw new UserError(`Maaf kak, ${m.name} sedang habis`);
+      assertUser(quantity <= m.stock, `Maaf kak, stok ${m.name} tinggal ${m.stock} botol`);
+    }
+    lines.push({ menuId, menuName: m.name, unitPrice: m.price, unitCost: m.hpp, quantity });
+  }
   const total = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
   const businessDate = wibDate(now);
   const publicToken = randomBytes(24).toString("base64url");
@@ -136,6 +146,7 @@ export async function createOrder(
             customerName,
             customerPhone,
             note,
+            deliveryAddress,
             serviceType: input.serviceType,
             viaWhatsapp,
             paymentMethod: input.paymentMethod,
@@ -200,6 +211,7 @@ export async function getPublicOrder(db: Db, token: string): Promise<PublicOrder
     number: formatOrderNumber(o.dailyNumber),
     customerName: o.customerName,
     note: o.note,
+    deliveryAddress: o.deliveryAddress,
     serviceType: o.serviceType,
     paymentMethod: o.paymentMethod,
     status: o.status,
@@ -245,31 +257,20 @@ export async function markOrderPaid(
       .returning({ id: orders.id });
     if (updated.length === 0) throw new UserError("Pesanan sudah diproses");
 
+    // Stok botol berkurang saat pesanan lunas.
     const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, id));
-    const comp = await tx
-      .select()
-      .from(menuIngredients)
-      .where(inArray(menuIngredients.menuId, items.map((i) => i.menuId)));
     const usage = new Map<number, number>();
-    for (const item of items) {
-      for (const c of comp.filter((c) => c.menuId === item.menuId)) {
-        usage.set(c.ingredientId, (usage.get(c.ingredientId) ?? 0) + c.quantity * item.quantity);
-      }
-    }
-    for (const [ingredientId, amount] of usage) {
-      await tx
-        .update(ingredients)
-        .set({ stock: sql`${ingredients.stock} - ${amount}`, updatedAt: now })
-        .where(eq(ingredients.id, ingredientId));
+    for (const item of items) usage.set(item.menuId, (usage.get(item.menuId) ?? 0) + item.quantity);
+    for (const [menuId, qty] of usage) {
+      await tx.update(menus).set({ stock: sql`${menus.stock} - ${qty}` }).where(eq(menus.id, menuId));
     }
     if (usage.size === 0) return { warnings: [] };
     const negative = await tx
       .select()
-      .from(ingredients)
-      .where(and(inArray(ingredients.id, [...usage.keys()]), lt(ingredients.stock, 0)))
-      .orderBy(ingredients.name);
+      .from(menus)
+      .where(and(inArray(menus.id, [...usage.keys()]), lt(menus.stock, 0)));
     return {
-      warnings: negative.map((i) => `Stok ${i.name} menjadi minus (${formatQuantity(i.stock)} ${i.unit})`),
+      warnings: negative.map((m) => `Stok ${m.name} tercatat minus (${m.stock} botol). Catat produksi atau koreksi stok di Harga Produk.`),
     };
   });
 }

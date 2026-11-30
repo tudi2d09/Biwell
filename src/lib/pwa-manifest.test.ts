@@ -4,17 +4,17 @@ import { buildManifest } from "./pwa-manifest";
 describe("buildManifest", () => {
   it("aplikasi pembeli membuka beranda pemesanan", () => {
     const m = buildManifest("pembeli");
-    expect(m).toMatchObject({ id: "/", name: "YANBENJO", start_url: "/", scope: "/", display: "standalone" });
+    expect(m).toMatchObject({ id: "/", name: "Biwell Shot", start_url: "/", scope: "/", display: "standalone" });
   });
 
   it("aplikasi pembeli tidak menampilkan pintasan ke halaman kasir", () => {
     const m = buildManifest("pembeli");
-    expect(JSON.stringify(m)).not.toContain("/warung");
+    expect(JSON.stringify(m)).not.toContain("/toko");
   });
 
-  it("aplikasi kasir langsung membuka pesanan masuk dan tetap di halaman warung", () => {
+  it("aplikasi kasir langsung membuka pesanan masuk dan tetap di halaman toko", () => {
     const m = buildManifest("kasir");
-    expect(m).toMatchObject({ id: "/warung", name: "YANBENJO Kasir", start_url: "/warung", scope: "/warung" });
+    expect(m).toMatchObject({ id: "/toko", name: "Biwell Shot Kasir", start_url: "/toko", scope: "/toko" });
   });
 
   it("kedua aplikasi punya id berbeda agar bisa dipasang berdampingan", () => {

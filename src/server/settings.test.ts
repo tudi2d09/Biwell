@@ -11,16 +11,16 @@ beforeEach(async () => {
 });
 
 describe("pengaturan", () => {
-  it("database kosong memberi pengaturan default YANBENJO", async () => {
+  it("database kosong memberi pengaturan default Biwell Shot", async () => {
     const s = await getSettings(db);
-    expect(s).toMatchObject({ shopName: "YANBENJO", paperWidth: 58, autoPrint: true, qrisImageId: null });
+    expect(s).toMatchObject({ shopName: "Biwell Shot", paperWidth: 58, autoPrint: true, qrisImageId: null });
   });
 
   it("lebar kertas selain 58/80 ditolak", async () => {
     await expect(updateSettings(db, { paperWidth: 70 })).rejects.toThrow(UserError);
   });
 
-  it("nama warung kosong ditolak", async () => {
+  it("nama toko kosong ditolak", async () => {
     await expect(updateSettings(db, { shopName: " " })).rejects.toThrow(UserError);
   });
 
@@ -52,8 +52,8 @@ describe("gambar", () => {
   });
 });
 
-describe("buka/tutup warung", () => {
-  it("warung buka secara bawaan", async () => {
+describe("buka/tutup toko", () => {
+  it("toko buka secara bawaan", async () => {
     expect(await getSettings(db)).toMatchObject({ isOpen: true, closedAt: null });
   });
 
@@ -66,7 +66,7 @@ describe("buka/tutup warung", () => {
   });
 });
 
-describe("nomor WhatsApp warung", () => {
+describe("nomor WhatsApp toko", () => {
   it("disimpan dalam format WhatsApp", async () => {
     await updateSettings(db, { whatsappNumber: "+62 811 2222 3333" });
     expect((await getSettings(db)).whatsappNumber).toBe("6281122223333");
@@ -84,7 +84,7 @@ describe("nomor WhatsApp warung", () => {
 });
 
 describe("jadwal buka otomatis", () => {
-  const wib = (s: string) => new Date(`${s}:00+07:00`);
+  const wib = (s: string) => new Date(`${s}:00+08:00`);
 
   it("jadwal mati secara bawaan, jam bawaan 08:00–21:00", async () => {
     expect(await getSettings(db)).toMatchObject({ scheduleEnabled: false, openTime: "08:00", closeTime: "21:00" });

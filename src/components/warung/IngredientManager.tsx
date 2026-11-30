@@ -4,7 +4,9 @@ import { useActionState, useEffect, useState } from "react";
 import type { Ingredient } from "@/db/schema";
 import { UNITS, type Unit } from "@/lib/units";
 import { formatQuantity, formatRupiah } from "@/lib/money";
-import { changeStock, removeIngredient, saveIngredient, type FormResult } from "@/app/warung/(panel)/stok/actions";
+import { parseDecimal } from "@/lib/parse";
+import { unitPriceFromPurchase } from "@/lib/pricing";
+import { changeStock, removeIngredient, saveIngredient, type FormResult } from "@/app/toko/(panel)/bahan/actions";
 
 type Row = Ingredient & { isLow: boolean };
 
@@ -24,7 +26,8 @@ function IngredientForm({ initial, onDone }: { initial?: Row; onDone: () => void
   const [v, setV] = useState({
     name: initial?.name ?? "",
     stock: "",
-    pricePerUnit: num(initial?.pricePerUnit),
+    purchasePrice: num(initial?.purchasePrice),
+    purchaseQty: num(initial?.purchaseQty),
     lowStockThreshold: num(initial?.lowStockThreshold),
   });
   const bind = (key: keyof typeof v) => ({
@@ -57,8 +60,17 @@ function IngredientForm({ initial, onDone }: { initial?: Row; onDone: () => void
         </label>
       )}
       <label className="grid gap-1">
-        <span className="font-semibold">Harga per {unit} (Rp)</span>
-        <input {...bind("pricePerUnit")} inputMode="decimal" required className={input} />
+        <span className="font-semibold">Harga beli (Rp)</span>
+        <input {...bind("purchasePrice")} inputMode="decimal" required placeholder="45000" className={input} />
+      </label>
+      <label className="grid gap-1">
+        <span className="font-semibold">Isi / jumlah beli ({unit})</span>
+        <input {...bind("purchaseQty")} inputMode="decimal" required placeholder="1000" className={input} />
+        <span className="text-sm text-abu">
+          {unitPriceFromPurchase(parseDecimal(v.purchasePrice), parseDecimal(v.purchaseQty)) > 0
+            ? `= ${formatRupiah(unitPriceFromPurchase(parseDecimal(v.purchasePrice), parseDecimal(v.purchaseQty)))} per ${unit}`
+            : "Seperti di nota belanja: harga sekian untuk isi sekian."}
+        </span>
       </label>
       <label className="grid gap-1">
         <span className="font-semibold">Batas peringatan stok ({unit})</span>
@@ -130,14 +142,14 @@ export function IngredientManager({ rows }: { rows: Row[] }) {
   return (
     <div className="px-4 py-4">
       <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">Stok bahan</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">Bahan</h1>
         {!adding && (
           <button onClick={() => setAdding(true)} className="ml-auto rounded-xl bg-daun px-4 py-2 font-bold text-white">
             Tambah bahan
           </button>
         )}
       </div>
-      <p className="mt-1 text-abu">Harga per satuan di sini menjadi HPP (harga pokok) semua menu yang memakai bahan tersebut. Margin diatur di tiap menu.</p>
+      <p className="mt-1 text-abu">Harga bahan di sini dipakai untuk menghitung HPP per botol di Harga Produk. Stok bahan berkurang otomatis saat produksi dicatat.</p>
 
       {adding && (
         <div className="mt-4">
@@ -145,7 +157,7 @@ export function IngredientManager({ rows }: { rows: Row[] }) {
         </div>
       )}
 
-      {rows.length === 0 && !adding && <p className="mt-10 text-center text-abu">Belum ada bahan. Tambahkan bahan pertama untuk mulai membuat menu.</p>}
+      {rows.length === 0 && !adding && <p className="mt-10 text-center text-abu">Belum ada bahan. Tambahkan bahan seperti jahe, lemon, madu, botol, dan label.</p>}
 
       <ul className="mt-4 grid gap-3">
         {rows.map((r) => (
@@ -162,7 +174,8 @@ export function IngredientManager({ rows }: { rows: Row[] }) {
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-abu">
-                  {formatRupiah(r.pricePerUnit)} per {r.unit}, peringatan di {formatQuantity(r.lowStockThreshold)} {r.unit}
+                  Beli {formatRupiah(r.purchasePrice)} / {formatQuantity(r.purchaseQty)} {r.unit} = {formatRupiah(r.pricePerUnit)} per {r.unit}, peringatan di{" "}
+                  {formatQuantity(r.lowStockThreshold)} {r.unit}
                 </p>
                 {open?.id === r.id && open.what !== "ubah" ? (
                   <StockForm row={r} mode={open.what} onDone={close} />

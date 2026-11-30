@@ -58,7 +58,7 @@ export async function getUserById(db: Db, id: number): Promise<{ id: number; use
   return row ?? null;
 }
 
-/** Hapus akun warung. Akun sendiri dan akun terakhir tidak bisa dihapus. */
+/** Hapus akun toko. Akun sendiri dan akun terakhir tidak bisa dihapus. */
 export async function deleteUser(db: Db, id: number, currentUserId: number): Promise<void> {
   assertUser(id !== currentUserId, "Tidak bisa menghapus akun yang sedang dipakai");
   const target = await getUserById(db, id);

@@ -9,14 +9,14 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "YANBENJO",
-  description: "Pesan makanan di warung YANBENJO langsung dari HP.",
-  applicationName: "YANBENJO",
-  // Aplikasi pembeli. Halaman /warung menimpanya dengan manifest kasir (src/app/warung/layout.tsx).
+  title: "Biwell Shot",
+  description: "Pesan ginger shot Biwell Shot langsung dari HP, ambil di toko atau diantar.",
+  applicationName: "Biwell Shot",
+  // Aplikasi pembeli. Halaman /warung menimpanya dengan manifest kasir (src/app/toko/layout.tsx).
   manifest: "/manifest.webmanifest",
   icons: { apple: "/apple-icon.png" },
   // Saat dipasang ke layar utama iPhone: tampil seperti aplikasi, tanpa bilah Safari.
-  appleWebApp: { capable: true, title: "YANBENJO", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Biwell Shot", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

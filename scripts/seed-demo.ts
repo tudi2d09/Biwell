@@ -1,26 +1,27 @@
 import { getDb } from "../src/db/client";
 import type { Unit } from "../src/db/schema";
 import { createIngredient, listIngredients } from "../src/server/ingredients";
-import { createMenu, listMenusForAdmin } from "../src/server/menus";
+import { getProduct, updateProduct } from "../src/server/product";
 import { getSettings } from "../src/server/settings";
 
-// Data contoh untuk mencoba aplikasi. Aman dijalankan ulang: yang sudah ada dilewati.
-const BAHAN: Array<{ name: string; unit: Unit; stock: number; pricePerUnit: number; lowStockThreshold: number }> = [
-  { name: "Nasi", unit: "gram", stock: 20000, pricePerUnit: 12, lowStockThreshold: 3000 },
-  { name: "Ayam", unit: "gram", stock: 8000, pricePerUnit: 60, lowStockThreshold: 2000 },
-  { name: "Telur", unit: "butir", stock: 60, pricePerUnit: 2200, lowStockThreshold: 15 },
-  { name: "Tempe", unit: "gram", stock: 3000, pricePerUnit: 14, lowStockThreshold: 500 },
-  { name: "Minyak goreng", unit: "ml", stock: 5000, pricePerUnit: 18, lowStockThreshold: 1000 },
-  { name: "Sambal", unit: "gram", stock: 2000, pricePerUnit: 30, lowStockThreshold: 300 },
-  { name: "Teh", unit: "pcs", stock: 100, pricePerUnit: 1500, lowStockThreshold: 20 },
-  { name: "Gula", unit: "gram", stock: 3000, pricePerUnit: 16, lowStockThreshold: 500 },
+// Data CONTOH untuk mencoba aplikasi (harga dan resep karangan, ganti dengan milikmu).
+// Aman dijalankan ulang: bahan yang sudah ada dilewati; resep produk hanya diisi bila masih kosong.
+const BAHAN: Array<{ name: string; unit: Unit; stock: number; purchasePrice: number; purchaseQty: number; lowStockThreshold: number }> = [
+  { name: "Jahe merah", unit: "gram", stock: 5000, purchasePrice: 40000, purchaseQty: 1000, lowStockThreshold: 1000 },
+  { name: "Lemon", unit: "gram", stock: 2000, purchasePrice: 30000, purchaseQty: 1000, lowStockThreshold: 500 },
+  { name: "Kunyit", unit: "gram", stock: 1000, purchasePrice: 25000, purchaseQty: 1000, lowStockThreshold: 200 },
+  { name: "Madu", unit: "ml", stock: 2000, purchasePrice: 120000, purchaseQty: 1000, lowStockThreshold: 300 },
+  { name: "Botol 65 ml + tutup", unit: "pcs", stock: 300, purchasePrice: 150000, purchaseQty: 100, lowStockThreshold: 60 },
+  { name: "Label", unit: "pcs", stock: 300, purchasePrice: 30000, purchaseQty: 100, lowStockThreshold: 60 },
 ];
 
-const MENU: Array<{ name: string; category: string; composition: Array<[string, number]> }> = [
-  { name: "Nasi Ayam Goreng", category: "Makanan", composition: [["Nasi", 250], ["Ayam", 200], ["Minyak goreng", 30], ["Sambal", 20]] },
-  { name: "Nasi Telur Balado", category: "Makanan", composition: [["Nasi", 250], ["Telur", 2], ["Minyak goreng", 20], ["Sambal", 30]] },
-  { name: "Nasi Tempe Penyet", category: "Makanan", composition: [["Nasi", 250], ["Tempe", 120], ["Minyak goreng", 25], ["Sambal", 30]] },
-  { name: "Es Teh Manis", category: "Minuman", composition: [["Teh", 1], ["Gula", 25]] },
+const RESEP: Array<[string, number]> = [
+  ["Jahe merah", 1000],
+  ["Lemon", 500],
+  ["Kunyit", 200],
+  ["Madu", 300],
+  ["Botol 65 ml + tutup", 30],
+  ["Label", 30],
 ];
 
 async function main() {
@@ -31,16 +32,17 @@ async function main() {
     if (!existing.has(b.name)) await createIngredient(db, b);
   }
   const ids = new Map((await listIngredients(db)).map((i) => [i.name, i.id]));
-  const menus = new Set((await listMenusForAdmin(db)).map((m) => m.name));
-  for (const m of MENU) {
-    if (menus.has(m.name)) continue;
-    await createMenu(db, {
-      name: m.name,
-      category: m.category,
-      imageId: null,
+  const product = await getProduct(db);
+  if (product.cost.lines.length === 0) {
+    await updateProduct(db, {
+      name: product.name,
+      description: "Jahe merah, lemon, kunyit, dan madu. 65 ml, diminum sekali teguk.",
+      imageId: product.imageId,
       active: true,
-      marginPercent: 10,
-      composition: m.composition.map(([name, quantity]) => ({ ingredientId: ids.get(name)!, quantity })),
+      price: 15000,
+      batchYield: 30,
+      lowStockThreshold: 10,
+      composition: RESEP.map(([name, quantity]) => ({ ingredientId: ids.get(name)!, quantity })),
     });
   }
   console.log("Data contoh siap.");

@@ -5,7 +5,7 @@ export type PwaApp = "pembeli" | "kasir";
 /**
  * Dua aplikasi terpisah di satu situs:
  * - "pembeli": beranda pemesanan (/), dipasang pembeli lewat scan QR.
- * - "kasir": halaman warung (/warung), dipasang di HP/tablet kasir.
+ * - "kasir": halaman toko (/warung), dipasang di HP/tablet kasir.
  * id berbeda sehingga keduanya bisa terpasang berdampingan di HP yang sama.
  */
 export function buildManifest(app: PwaApp): MetadataRoute.Manifest {
@@ -18,12 +18,12 @@ export function buildManifest(app: PwaApp): MetadataRoute.Manifest {
   if (app === "kasir") {
     return {
       ...base,
-      id: "/warung",
-      name: "YANBENJO Kasir",
+      id: "/toko",
+      name: "Biwell Shot Kasir",
       short_name: "Kasir",
-      description: "Terima pesanan, stok, menu, dan laporan warung YANBENJO.",
-      start_url: "/warung",
-      scope: "/warung",
+      description: "Terima pesanan, harga produk, stok, dan laporan Biwell Shot.",
+      start_url: "/toko",
+      scope: "/toko",
       theme_color: "#164d2a",
       icons: [
         { src: "/kasir-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
@@ -31,17 +31,17 @@ export function buildManifest(app: PwaApp): MetadataRoute.Manifest {
         { src: "/kasir-icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
       shortcuts: [
-        { name: "Pesanan baru", short_name: "Pesanan baru", url: "/warung/pesanan-baru", icons: [{ src: "/kasir-icon-192.png", sizes: "192x192" }] },
-        { name: "Stok", short_name: "Stok", url: "/warung/stok", icons: [{ src: "/kasir-icon-192.png", sizes: "192x192" }] },
+        { name: "Pesanan baru", short_name: "Pesanan baru", url: "/toko/pesanan-baru", icons: [{ src: "/kasir-icon-192.png", sizes: "192x192" }] },
+        { name: "Harga Produk", short_name: "Produk", url: "/toko/produk", icons: [{ src: "/kasir-icon-192.png", sizes: "192x192" }] },
       ],
     };
   }
   return {
     ...base,
     id: "/",
-    name: "YANBENJO",
-    short_name: "YANBENJO",
-    description: "Pesan makanan di warung YANBENJO langsung dari HP.",
+    name: "Biwell Shot",
+    short_name: "Biwell Shot",
+    description: "Pesan ginger shot Biwell Shot langsung dari HP, ambil di toko atau diantar.",
     start_url: "/",
     scope: "/",
     theme_color: "#1f6b3a",

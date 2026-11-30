@@ -8,7 +8,7 @@ async function main() {
     process.exit(1);
   }
   await createUser(await getDb(), username, password);
-  console.log(`Akun warung "${username.trim().toLowerCase()}" berhasil dibuat.`);
+  console.log(`Akun toko "${username.trim().toLowerCase()}" berhasil dibuat.`);
   process.exit(0);
 }
 

@@ -10,7 +10,7 @@ beforeEach(async () => {
   db = await createTestDb();
 });
 
-describe("akun warung", () => {
+describe("akun toko", () => {
   it("login benar mengembalikan user", async () => {
     await createUser(db, "kasir", "rahasia123");
     expect(await verifyCredentials(db, "kasir", "rahasia123")).toMatchObject({ username: "kasir" });
