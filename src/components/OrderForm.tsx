@@ -57,7 +57,8 @@ export function OrderForm({ menus, mode, initialServiceType, viaWhatsapp = false
   const storageKey = `keranjang:${mode}`;
   const [cart, setCart] = useState<Record<number, number>>({});
   const [step, setStep] = useState<"pilih" | "bayar">("pilih");
-  const [serviceType, setServiceType] = useState<ServiceType>(initialServiceType ?? "DINE_IN");
+  // Pesan lewat WhatsApp: pembeli wajib memilih sendiri makan di tempat atau dibungkus (tanpa pilihan bawaan).
+  const [serviceType, setServiceType] = useState<ServiceType | null>(viaWhatsapp ? null : (initialServiceType ?? "DINE_IN"));
   const [payment, setPayment] = useState<"CASH" | "QRIS">("CASH");
   const [markPaid, setMarkPaid] = useState(true);
   const [cash, setCash] = useState("");
@@ -125,14 +126,15 @@ export function OrderForm({ menus, mode, initialServiceType, viaWhatsapp = false
     return (
       <form action={formAction} className="px-4 pt-4 pb-32">
         <input type="hidden" name="items" value={JSON.stringify(lines.map((l) => ({ menuId: l.menu.id, quantity: l.qty })))} />
-        <input type="hidden" name="serviceType" value={serviceType} />
+        <input type="hidden" name="serviceType" value={serviceType ?? ""} />
         {viaWhatsapp && <input type="hidden" name="viaWhatsapp" value="1" />}
         <button type="button" onClick={() => setStep("pilih")} className="text-daun font-semibold py-2">
           ‹ Ubah pesanan
         </button>
 
         <h2 className="mt-2 text-2xl font-extrabold">Pesananmu</h2>
-        {mode === "kasir" ? (
+        {viaWhatsapp && <p className="text-abu">Pesan lewat WhatsApp. Mau makan di tempat atau dibungkus?</p>}
+        {mode === "kasir" || viaWhatsapp ? (
           <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipe pesanan">
             {(["DINE_IN", "TAKEAWAY"] as const).map((t) => (
               <button
@@ -148,7 +150,7 @@ export function OrderForm({ menus, mode, initialServiceType, viaWhatsapp = false
             ))}
           </div>
         ) : (
-          <p className="text-abu">{viaWhatsapp ? "Pesan lewat WhatsApp, dibungkus" : SERVICE_LABEL[serviceType]}</p>
+          <p className="text-abu">{serviceType ? SERVICE_LABEL[serviceType] : ""}</p>
         )}
 
         <ul className="mt-4 divide-y divide-garis rounded-2xl bg-white border border-garis">
@@ -273,10 +275,16 @@ export function OrderForm({ menus, mode, initialServiceType, viaWhatsapp = false
           <div className="mx-auto max-w-xl px-4 py-3">
             <button
               type="submit"
-              disabled={pending}
+              disabled={pending || !serviceType}
               className="w-full rounded-2xl bg-daun py-4 text-lg font-bold text-white disabled:opacity-60 active:bg-daun-tua"
             >
-              {pending ? "Mengirim pesanan…" : viaWhatsapp ? `Buat pesanan ${formatRupiah(total)}` : `Kirim pesanan ${formatRupiah(total)}`}
+              {pending
+                ? "Mengirim pesanan…"
+                : !serviceType
+                  ? "Pilih makan di tempat atau dibungkus"
+                  : viaWhatsapp
+                    ? `Buat pesanan ${formatRupiah(total)}`
+                    : `Kirim pesanan ${formatRupiah(total)}`}
             </button>
           </div>
         </div>
@@ -293,7 +301,7 @@ export function OrderForm({ menus, mode, initialServiceType, viaWhatsapp = false
       )}
       {mode === "pembeli" && (
         <p className="px-4 pt-4 text-abu">
-          {viaWhatsapp ? "Pesan lewat WhatsApp (dibungkus)" : SERVICE_LABEL[serviceType]}.{" "}
+          {viaWhatsapp ? "Pesan lewat WhatsApp" : serviceType ? SERVICE_LABEL[serviceType] : ""}.{" "}
           <Link href="/" className="text-daun font-semibold underline-offset-2 hover:underline">
             Ganti
           </Link>

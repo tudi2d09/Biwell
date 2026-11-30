@@ -281,9 +281,11 @@ describe("pesan lewat WhatsApp", () => {
     await expect(createOrder(db, waInput(), NOW)).rejects.toThrow("belum bisa menerima pesanan lewat WhatsApp");
   });
 
-  it("pesanan WA selalu dibungkus", async () => {
-    const { id } = await createOrder(db, { ...waInput(), serviceType: "DINE_IN" }, NOW);
-    expect((await getOrderForAdmin(db, id)).serviceType).toBe("TAKEAWAY");
+  it("pesanan WA bisa makan di tempat atau dibungkus sesuai pilihan pembeli", async () => {
+    const a = await createOrder(db, { ...waInput(), serviceType: "DINE_IN" }, NOW);
+    expect((await getOrderForAdmin(db, a.id)).serviceType).toBe("DINE_IN");
+    const b = await createOrder(db, { ...waInput(), serviceType: "TAKEAWAY" }, NOW);
+    expect((await getOrderForAdmin(db, b.id)).serviceType).toBe("TAKEAWAY");
   });
 
   it("pesanan WA belum muncul di papan kasir sebelum dikonfirmasi lewat WhatsApp", async () => {

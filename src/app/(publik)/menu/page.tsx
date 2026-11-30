@@ -19,7 +19,7 @@ async function MenuLoader({ searchParams }: { searchParams: PageProps<"/menu">["
     <OrderForm
       menus={menus}
       mode="pembeli"
-      initialServiceType={viaWhatsapp ? "TAKEAWAY" : tipe}
+      initialServiceType={viaWhatsapp ? null : tipe}
       viaWhatsapp={viaWhatsapp}
       action={submitOrder}
     />

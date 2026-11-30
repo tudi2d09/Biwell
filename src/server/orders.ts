@@ -28,7 +28,7 @@ export type CreateOrderInput = {
   customerName: string;
   /** Nomor WhatsApp pembeli, opsional; ditulis bebas (08…, +62…). */
   customerPhone?: string | null;
-  /** Pesan lewat WhatsApp: wajib nomor WA, selalu dibungkus, masuk ke warung setelah dikonfirmasi. */
+  /** Pesan lewat WhatsApp: wajib nomor WA, masuk ke warung setelah dikonfirmasi lewat WhatsApp. */
   viaWhatsapp?: boolean;
   note?: string | null;
   serviceType: ServiceType;
@@ -93,8 +93,6 @@ export async function createOrder(
     assertUser(customerPhone, "Nomor WhatsApp wajib diisi untuk pesan lewat WhatsApp");
     assertUser((await getSettings(db)).whatsappNumber, "Maaf kak, warung belum bisa menerima pesanan lewat WhatsApp");
   }
-  // Pesanan lewat WhatsApp selalu dibungkus.
-  const finalServiceType: ServiceType = viaWhatsapp ? "TAKEAWAY" : input.serviceType;
   if (input.source === "PEMBELI") {
     assertUser((await getShopStatus(db, now)).isOpen, "Maaf kak, warung sedang tutup. Silakan pesan saat kami buka.");
   }
@@ -138,7 +136,7 @@ export async function createOrder(
             customerName,
             customerPhone,
             note,
-            serviceType: finalServiceType,
+            serviceType: input.serviceType,
             viaWhatsapp,
             paymentMethod: input.paymentMethod,
             source: input.source,

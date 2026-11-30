@@ -33,7 +33,7 @@ const choices = [
 const waChoice = {
   href: "/menu?tipe=WA",
   title: "Pesan lewat WhatsApp",
-  hint: "Pesan dari mana saja, ambil di warung. Pesanan dikirim lewat WhatsApp",
+  hint: "Pesan dari mana saja, makan di tempat atau dibungkus. Pesanan dikirim lewat WhatsApp",
   icon: (
     <svg viewBox="0 0 48 48" aria-hidden className="h-12 w-12">
       <path d="M9 40l2.6-7.8A16 16 0 1 1 17 38.2z" fill="currentColor" opacity=".25" />
