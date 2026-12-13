@@ -158,12 +158,8 @@ export function ProductForm({ ingredients: initialIngredients, initial }: { ingr
             <div className="grid gap-2">
               <span className="font-semibold">Foto</span>
               <div className="flex items-center gap-4">
-                {preview && !removePhoto ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={preview} alt="" className="h-24 w-24 rounded-xl object-cover border border-garis" />
-                ) : (
-                  <span className="grid h-24 w-24 place-items-center rounded-xl bg-daun-muda text-sm text-daun">Tanpa foto</span>
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={preview && !removePhoto ? preview : "/produk.webp"} alt="" className="h-24 w-24 rounded-xl object-cover border border-garis" />
                 <span className="grid gap-2">
                   <input
                     type="file"
@@ -193,7 +189,7 @@ export function ProductForm({ ingredients: initialIngredients, initial }: { ingr
                   {initial.imageId && (
                     <label className="flex items-center gap-2 text-sm">
                       <input type="checkbox" name="removePhoto" checked={removePhoto} onChange={(e) => setRemovePhoto(e.target.checked)} />
-                      Hapus foto
+                      Kembali ke foto bawaan
                     </label>
                   )}
                 </span>

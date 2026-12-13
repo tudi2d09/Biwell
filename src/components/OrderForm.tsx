@@ -100,14 +100,9 @@ export function OrderForm({ product, mode, shopHasWhatsapp = false, action }: Pr
       )}
 
       <section className="flex gap-4 rounded-3xl bg-white border border-garis p-4">
-        {product.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={product.imageUrl} alt="" className="h-28 w-24 shrink-0 rounded-2xl object-cover bg-daun-muda" />
-        ) : (
-          <span aria-hidden className="grid h-28 w-24 shrink-0 place-items-center rounded-2xl bg-daun-muda">
-            <Bottle className="h-20 text-daun" />
-          </span>
-        )}
+        {/* Foto unggahan dari Harga Produk, atau foto bawaan bila belum ada. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={product.imageUrl ?? "/produk.webp"} alt="" className="h-28 w-24 shrink-0 rounded-2xl object-cover bg-daun-muda" />
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-extrabold leading-tight">{product.name}</h2>
           {product.description && <p className="mt-1 text-sm leading-snug text-abu">{product.description}</p>}
@@ -330,17 +325,5 @@ export function OrderForm({ product, mode, shopHasWhatsapp = false, action }: Pr
         </>
       )}
     </form>
-  );
-}
-
-/** Ilustrasi botol shot kecil (dipakai bila belum ada foto produk). */
-export function Bottle({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 40 80" aria-hidden className={className}>
-      <rect x="13" y="2" width="14" height="10" rx="2" fill="currentColor" />
-      <path d="M14 12h12v6c0 3 6 6 6 12v42a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V30c0-6 6-9 6-12z" fill="currentColor" opacity=".2" />
-      <path d="M14 12h12v6c0 3 6 6 6 12v42a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V30c0-6 6-9 6-12z" fill="none" stroke="currentColor" strokeWidth="2.5" />
-      <rect x="8" y="38" width="24" height="18" fill="currentColor" opacity=".55" />
-    </svg>
   );
 }
