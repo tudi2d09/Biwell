@@ -62,7 +62,7 @@ export default async function SettingsPage() {
         </Section>
 
         <Section title="Logo">
-          <ImageSetting kind="logo" current={imageUrl(s.logoImageId)} hint="Opsional. Tampil di aplikasi, tidak dicetak di struk." />
+          <ImageSetting kind="logo" current={imageUrl(s.logoImageId)} hint="Opsional, mengganti logo bawaan. Tampil di aplikasi, tidak dicetak di struk." />
         </Section>
 
         <Section title="Ganti password">

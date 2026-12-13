@@ -8,6 +8,7 @@ import { getShopStatus } from "@/server/settings";
 import { getProduct } from "@/server/product";
 import { formatQuantity } from "@/lib/money";
 import { logout } from "./actions";
+import { BrandLogo } from "@/components/BrandLogo";
 import { InstallButton } from "@/components/warung/InstallButton";
 
 const NAV = [
@@ -74,7 +75,8 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     <>
       <header className="bg-daun-tua text-white">
         <div className="mx-auto max-w-5xl px-4 flex items-center gap-4 h-12">
-          <Link href="/toko" className="font-extrabold tracking-tight">
+          <Link href="/toko" className="flex items-center gap-2 font-extrabold tracking-tight">
+            <BrandLogo />
             Biwell Shot
           </Link>
           <span className="text-white/70 text-sm">Toko</span>

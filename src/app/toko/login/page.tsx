@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { requestDb } from "@/server/request-db";
 import { countUsers } from "@/server/users";
+import { BrandLogo } from "@/components/BrandLogo";
 import { LoginForm } from "./LoginForm";
 import { SetupForm } from "./SetupForm";
 
@@ -30,6 +31,7 @@ export default function LoginPage() {
   return (
     <main className="flex-1 grid place-items-center px-4 py-12">
       <div className="w-full max-w-sm">
+        <BrandLogo className="mb-5 h-20 w-20" />
         <Suspense fallback={<p className="text-abu">Memuat…</p>}>
           <Content />
         </Suspense>
