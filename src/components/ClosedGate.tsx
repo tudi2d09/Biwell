@@ -8,5 +8,5 @@ export async function ClosedGate({ children }: { children: React.ReactNode }) {
   const status = await getShopStatus(db, new Date());
   if (status.isOpen) return children;
   const s = await getSettings(db);
-  return <ClosedScreen message={status.message ?? ""} shopName={s.shopName} />;
+  return <ClosedScreen message={status.message ?? ""} shopName={s.shopName} opensAt={status.nextChange} />;
 }

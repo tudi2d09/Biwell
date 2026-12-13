@@ -1,7 +1,7 @@
-// Service worker YANBENJO.
+// Service worker Biwell Shot.
 // Sengaja minimal: tidak menyimpan menu, pesanan, atau data apa pun agar selalu terbaru.
 // Hanya menampilkan halaman "tidak ada koneksi" saat membuka halaman tanpa internet.
-const CACHE = "biwell-v2";
+const CACHE = "biwell-v3";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icon-192.png"];
 

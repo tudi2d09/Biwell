@@ -12,7 +12,7 @@ export default async function ManualOrderPage() {
   return (
     <div className="max-w-xl">
       <h1 className="px-4 pt-4 text-2xl font-extrabold tracking-tight">Pesanan baru di toko</h1>
-      <OrderForm product={product} mode="kasir" action={submitManualOrder} />
+      <OrderForm product={product} action={submitManualOrder} />
     </div>
   );
 }

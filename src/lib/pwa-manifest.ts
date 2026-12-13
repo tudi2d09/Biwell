@@ -13,11 +13,11 @@ export function buildManifest(app: PwaApp): MetadataRoute.Manifest {
     lang: "id",
     display: "standalone" as const,
     orientation: "portrait" as const,
-    background_color: "#f7f8f5",
   };
   if (app === "kasir") {
     return {
       ...base,
+      background_color: "#f7f8f5",
       id: "/toko",
       name: "Biwell Shot Kasir",
       short_name: "Kasir",
@@ -38,13 +38,14 @@ export function buildManifest(app: PwaApp): MetadataRoute.Manifest {
   }
   return {
     ...base,
+    background_color: "#ffffff",
     id: "/",
     name: "Biwell Shot",
     short_name: "Biwell Shot",
     description: "Pesan ginger shot Biwell Shot langsung dari HP, ambil di toko atau diantar.",
     start_url: "/",
     scope: "/",
-    theme_color: "#1f6b3a",
+    theme_color: "#ffffff",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
