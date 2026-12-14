@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bottle } from "@/components/pembeli/Bottle";
+import { Bottle } from "@/components/Bottle";
 import { Notice } from "@/components/pembeli/Notice";
 
 export default function OrderNotFound() {

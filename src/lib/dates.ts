@@ -49,3 +49,17 @@ export function describeWhen(when: Date, now: Date): string {
   if (day === addDays(wibDate(now), 1)) return `besok pukul ${time}`;
   return formatWibDateTime(when);
 }
+
+const dayFormats = {
+  /** "14 Des" */
+  pendek: new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" }),
+  /** "14 Desember 2026" */
+  panjang: new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+  /** "Senin, 14 Desember" */
+  hari: new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }),
+};
+
+/** Tanggal YYYY-MM-DD sebagai teks: "14 Des", "14 Desember 2026", atau "Senin, 14 Desember". */
+export function formatDay(date: string, style: keyof typeof dayFormats = "panjang"): string {
+  return dayFormats[style].format(new Date(`${date}T00:00:00Z`));
+}

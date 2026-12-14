@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
-/** Tombol "Pasang aplikasi" — muncul hanya bila browser mengizinkan pemasangan (Chrome Android/desktop). */
-export function InstallButton() {
+/** Tombol "Pasang aplikasi", muncul hanya bila browser mengizinkan pemasangan (Chrome Android/desktop). */
+export function InstallButton({ className, children }: { className: string; children?: React.ReactNode }) {
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
 
   useEffect(() => {
@@ -31,8 +31,9 @@ export function InstallButton() {
         await promptEvent.userChoice;
         setPromptEvent(null);
       }}
-      className="rounded-lg bg-kunyit px-3 py-1 text-sm font-bold text-tinta"
+      className={className}
     >
+      {children}
       Pasang aplikasi
     </button>
   );

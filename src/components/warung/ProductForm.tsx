@@ -7,7 +7,10 @@ import { calculateCost, calculateProfit, suggestPrice, unitPriceFromPurchase } f
 import { formatNumber, formatQuantity, formatRupiah } from "@/lib/money";
 import { parseDecimal } from "@/lib/parse";
 import { quickAddIngredient, saveProduct } from "@/app/toko/(panel)/produk/actions";
+import { PlusIcon, TrashIcon } from "@/components/icons";
+import { Message } from "./Message";
 import { shrinkFileInput } from "./resize-image";
+import { SplitBar } from "./SplitBar";
 
 export type IngredientOption = { id: number; name: string; unit: Unit; pricePerUnit: number };
 export type ProductInitial = {
@@ -22,7 +25,6 @@ export type ProductInitial = {
   composition: Array<{ ingredientId: number; quantity: number }>;
 };
 
-const field = "w-full rounded-xl border-2 border-garis bg-white px-3 py-2 focus:border-daun outline-none";
 const digits = (s: string) => Number(s.replace(/\D/g, "")) || 0;
 const rp = (n: number) => formatRupiah(Math.round(n));
 
@@ -41,40 +43,40 @@ function NewIngredient({ onAdded, onCancel }: { onAdded: (i: IngredientOption) =
   }, [state.at]);
   const perUnit = unitPriceFromPurchase(parseDecimal(v.purchasePrice), parseDecimal(v.purchaseQty));
   return (
-    <div className="rounded-2xl border-2 border-dashed border-daun bg-daun-muda/40 p-3">
-      <p className="font-semibold">Bahan baru</p>
+    <div className="muncul panel panel-isi">
+      <h2>Bahan baru</h2>
       {/* Form terpisah (bukan form produk) agar bisa disimpan sendiri. */}
-      <form action={action} className="mt-2 grid gap-2 sm:grid-cols-2">
-        <label className="grid gap-1 sm:col-span-2 text-sm font-semibold">
-          Nama bahan
-          <input {...bind("name")} required maxLength={60} placeholder="Contoh: Jahe merah, Botol 65 ml, Label" className={field} />
+      <form action={action} className="mt-4 grid gap-4 sm:grid-cols-2">
+        <label className="sm:col-span-2">
+          <span className="font-semibold">Nama bahan</span>
+          <input {...bind("name")} required maxLength={60} placeholder="Contoh: Jahe merah, Botol 60 ml, Label" className="isian" />
         </label>
-        <label className="grid gap-1 text-sm font-semibold">
-          Harga beli (Rp)
-          <input {...bind("purchasePrice")} inputMode="decimal" required placeholder="45000" className={field} />
+        <label>
+          <span className="font-semibold">Harga beli (Rp)</span>
+          <input {...bind("purchasePrice")} inputMode="decimal" required placeholder="45000" className="isian" />
         </label>
-        <div className="grid gap-1 text-sm font-semibold">
-          Isi / jumlah beli
+        <div>
+          <span className="font-semibold">Isi / jumlah beli</span>
           <span className="flex gap-2">
-            <input {...bind("purchaseQty")} aria-label="Isi" inputMode="decimal" required placeholder="1000" className={`${field} min-w-0`} />
-            <select name="unit" aria-label="Satuan" value={unit} onChange={(e) => setUnit(e.target.value as Unit)} className={`${field} w-24`}>
+            <input {...bind("purchaseQty")} aria-label="Isi" inputMode="decimal" required placeholder="1000" className="isian min-w-0 flex-1" />
+            <select name="unit" aria-label="Satuan" value={unit} onChange={(e) => setUnit(e.target.value as Unit)} className="isian !w-28">
               {UNITS.map((u) => (
                 <option key={u}>{u}</option>
               ))}
             </select>
           </span>
         </div>
-        <p className="text-sm text-abu sm:col-span-2">
-          {perUnit > 0 ? `= ${formatRupiah(perUnit)} per ${unit}` : "Contoh: jahe Rp45.000 untuk 1000 gram → Rp45 per gram."}
+        <p className="text-[0.9375rem] text-kulit-muda sm:col-span-2">
+          {perUnit > 0 ? `= ${formatRupiah(perUnit)} per ${unit}` : "Contoh: jahe Rp45.000 untuk 1000 gram berarti Rp45 per gram."}
         </p>
-        <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-          <button disabled={pending} className="rounded-xl bg-daun px-4 py-2 font-bold text-white disabled:opacity-60">
+        <div className="flex flex-wrap items-center gap-2.5 sm:col-span-2">
+          <button disabled={pending} aria-busy={pending} className="tombol tombol-jeruk">
             {pending ? "Menyimpan…" : "Simpan bahan"}
           </button>
-          <button type="button" onClick={onCancel} className="rounded-xl border-2 border-garis bg-white px-4 py-2 font-semibold">
+          <button type="button" onClick={onCancel} className="tombol tombol-garis">
             Batal
           </button>
-          {state.error && <span role="alert" className="font-semibold text-sambal">{state.error}</span>}
+          {state.error && <Message state={{ error: state.error }} />}
         </div>
       </form>
     </div>
@@ -127,40 +129,129 @@ export function ProductForm({ ingredients: initialIngredients, initial }: { ingr
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_24rem] lg:items-start">
-      <div className="grid gap-5">
-        <form id="produk" action={submit} className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        <form id="produk" action={submit} className="grid grid-cols-[minmax(0,1fr)] gap-6">
           <input type="hidden" name="imageId" value={initial.imageId ?? ""} />
           <input type="hidden" name="composition" value={JSON.stringify(valid.map(({ ing, qty }) => ({ ingredientId: ing.id, quantity: qty })))} />
           <input type="hidden" name="price" value={priceNumber} />
           <input type="hidden" name="lowStockThreshold" value={digits(lowStock)} />
 
-          <section className="grid gap-4 rounded-2xl bg-white border border-garis p-4">
-            <h2 className="text-lg font-bold">Produk</h2>
-            <label className="grid gap-1">
-              <span className="font-semibold">Nama produk</span>
-              <input name="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} className={field} />
+          <section aria-labelledby="judul-resep" className="panel panel-isi">
+            <h2 id="judul-resep">Resep per batch</h2>
+            <p className="mt-1.5 text-kulit-muda">Isi bahan untuk satu kali produksi, lalu berapa botol yang dihasilkan. Botol, tutup, dan label juga dimasukkan sebagai bahan.</p>
+            <label className="mt-4 flex flex-wrap items-center gap-3 font-semibold">
+              Hasil per batch
+              <input
+                name="batchYield"
+                inputMode="numeric"
+                required
+                value={batchYield}
+                onChange={(e) => setBatchYield(e.target.value.replace(/\D/g, ""))}
+                className="isian !mt-0 !w-24 text-right text-xl tabular-nums"
+              />
+              botol
             </label>
-            <label className="grid gap-1">
-              <span className="font-semibold">
-                Deskripsi <span className="font-normal text-abu">(opsional)</span>
-              </span>
+
+            <ul className="mt-4">
+              {rows.map((r) => {
+                const ing = r.ingredientId === "" ? undefined : byId.get(r.ingredientId);
+                const line = cost.lines.find((l) => l.ingredientId === r.ingredientId);
+                return (
+                  <li key={r.key} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 border-t border-kulit/12 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto_6.5rem_auto]">
+                    <select
+                      aria-label="Bahan"
+                      value={r.ingredientId}
+                      onChange={(e) => {
+                        if (e.target.value === "baru") return setAdding(true);
+                        update(r.key, { ingredientId: e.target.value === "" ? "" : Number(e.target.value) });
+                      }}
+                      className="isian col-span-3 !mt-0 min-w-0 sm:col-span-1"
+                    >
+                      <option value="">Pilih bahan</option>
+                      {ingredients.map((i) => (
+                        <option key={i.id} value={i.id} disabled={used.has(i.id) && i.id !== r.ingredientId}>
+                          {i.name} ({formatRupiah(i.pricePerUnit)}/{i.unit})
+                        </option>
+                      ))}
+                      <option value="baru">+ Bahan baru…</option>
+                    </select>
+                    <span className="flex items-center gap-2">
+                      <input
+                        aria-label="Takaran per batch"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={r.quantity}
+                        onChange={(e) => update(r.key, { quantity: e.target.value })}
+                        placeholder="0"
+                        className="isian !mt-0 !w-24 text-right tabular-nums"
+                      />
+                      <span className="w-10 text-kulit-muda">{ing?.unit ?? ""}</span>
+                    </span>
+                    <span className="text-right leading-snug tabular-nums">
+                      {line && (
+                        <>
+                          <span className="block font-semibold">{rp(line.cost)}</span>
+                          <span className="block text-[0.9375rem] text-kulit-muda">{rp(line.costPerBottle)}/botol</span>
+                        </>
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Hapus ${ing?.name ?? "baris bahan"} dari resep`}
+                      onClick={() => setRows((prev) => (prev.length > 1 ? prev.filter((x) => x.key !== r.key) : [{ key: Date.now(), ingredientId: "", quantity: "" }]))}
+                      className="grid h-11 w-11 place-items-center rounded-full text-kulit-muda transition-colors duration-200 hover:bg-sambal-muda hover:text-sambal"
+                    >
+                      <TrashIcon />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex flex-wrap gap-2.5 border-t border-kulit/12 pt-4">
+              <button type="button" onClick={() => setRows((prev) => [...prev, { key: Date.now(), ingredientId: "", quantity: "" }])} className="tombol tombol-garis tombol-kecil">
+                <PlusIcon /> Tambah baris
+              </button>
+              {!adding && (
+                <button type="button" onClick={() => setAdding(true)} className="tombol tombol-kecil text-jeruk-tua">
+                  Buat bahan baru
+                </button>
+              )}
+            </div>
+            <p className="mt-3 text-[0.9375rem] text-kulit-muda">
+              Harga bahan bisa diperbarui kapan saja di{" "}
+              <Link href="/toko/bahan" className="tautan">
+                Bahan
+              </Link>
+              . HPP di sini ikut berubah otomatis.
+            </p>
+          </section>
+
+          <section aria-labelledby="judul-tampilan" className="panel panel-isi grid gap-5">
+            <h2 id="judul-tampilan">Tampilan untuk pembeli</h2>
+            <label>
+              <span className="font-semibold">Nama produk</span>
+              <input name="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} className="isian" />
+            </label>
+            <label>
+              <span className="font-semibold">Deskripsi</span>
+              <span className="text-kulit-muda"> (boleh dikosongkan)</span>
               <textarea
                 name="description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={200}
                 rows={2}
-                placeholder="Contoh: Jahe, lemon, kunyit, dan madu. 65 ml, diminum sekali teguk."
-                className={field}
+                placeholder="Contoh: Jahe, lemon, kunyit, dan madu. 60 ml, diminum sekali teguk."
+                className="isian"
               />
             </label>
-            <div className="grid gap-2">
-              <span className="font-semibold">Foto</span>
-              <div className="flex items-center gap-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={preview && !removePhoto ? preview : "/produk.webp"} alt="" className="h-24 w-24 rounded-xl object-cover border border-garis" />
-                <span className="grid gap-2">
+            <div className="flex items-center gap-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={preview && !removePhoto ? preview : "/produk.webp"} alt="Foto produk" className="h-24 w-24 shrink-0 rounded-2xl object-cover ring-1 ring-kulit/15" />
+              <div className="grid min-w-0 gap-1">
+                <label className="grid gap-1.5">
+                  <span className="font-semibold">Foto produk</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -184,110 +275,26 @@ export function ProductForm({ ingredients: initialIngredients, initial }: { ingr
                         setShrinking(false);
                       }
                     }}
-                    className="text-sm"
+                    className="isian-berkas"
                   />
-                  {initial.imageId && (
-                    <label className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" name="removePhoto" checked={removePhoto} onChange={(e) => setRemovePhoto(e.target.checked)} />
-                      Kembali ke foto bawaan
-                    </label>
-                  )}
-                </span>
+                </label>
+                {initial.imageId && (
+                  <label className="flex min-h-11 items-center gap-2.5">
+                    <input type="checkbox" name="removePhoto" checked={removePhoto} onChange={(e) => setRemovePhoto(e.target.checked)} className="h-5 w-5 accent-jeruk-tua" />
+                    Kembali ke foto bawaan
+                  </label>
+                )}
+                {photoError && (
+                  <p role="alert" className="font-semibold text-sambal">
+                    {photoError}
+                  </p>
+                )}
               </div>
-              {photoError && <p className="font-semibold text-sambal">{photoError}</p>}
             </div>
-            <label className="flex items-center gap-3 font-semibold">
-              <input type="checkbox" name="active" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-5 w-5 accent-daun" />
+            <label className="baris-saklar">
               Bisa dipesan pembeli online
+              <input type="checkbox" role="switch" name="active" checked={active} onChange={(e) => setActive(e.target.checked)} className="saklar" />
             </label>
-          </section>
-
-          <section className="grid gap-3 rounded-2xl bg-white border border-garis p-4">
-            <div>
-              <h2 className="text-lg font-bold">Resep per batch</h2>
-              <p className="text-sm text-abu">Isi bahan untuk satu kali produksi, lalu berapa botol yang dihasilkan. Botol, tutup, dan label juga dimasukkan sebagai bahan.</p>
-            </div>
-            <label className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold">Satu batch menghasilkan</span>
-              <input
-                name="batchYield"
-                inputMode="numeric"
-                required
-                value={batchYield}
-                onChange={(e) => setBatchYield(e.target.value.replace(/\D/g, ""))}
-                className="w-24 rounded-xl border-2 border-garis bg-white px-3 py-2 text-right font-bold focus:border-daun outline-none"
-              />
-              <span className="font-semibold">botol</span>
-            </label>
-
-            {rows.map((r) => {
-              const ing = r.ingredientId === "" ? undefined : byId.get(r.ingredientId);
-              const line = cost.lines.find((l) => l.ingredientId === r.ingredientId);
-              return (
-                <div key={r.key} className="grid grid-cols-[1fr_auto_auto] items-center gap-2 border-t border-garis pt-3 sm:grid-cols-[1fr_7rem_6.5rem_auto]">
-                  <select
-                    aria-label="Bahan"
-                    value={r.ingredientId}
-                    onChange={(e) => {
-                      if (e.target.value === "baru") return setAdding(true);
-                      update(r.key, { ingredientId: e.target.value === "" ? "" : Number(e.target.value) });
-                    }}
-                    className={`${field} col-span-3 min-w-0 sm:col-span-1`}
-                  >
-                    <option value="">Pilih bahan</option>
-                    {ingredients.map((i) => (
-                      <option key={i.id} value={i.id} disabled={used.has(i.id) && i.id !== r.ingredientId}>
-                        {i.name} ({formatRupiah(i.pricePerUnit)}/{i.unit})
-                      </option>
-                    ))}
-                    <option value="baru">+ Bahan baru…</option>
-                  </select>
-                  <span className="flex items-center gap-1">
-                    <input
-                      aria-label="Takaran per batch"
-                      inputMode="decimal"
-                      value={r.quantity}
-                      onChange={(e) => update(r.key, { quantity: e.target.value })}
-                      placeholder="Takaran"
-                      className="w-20 rounded-xl border-2 border-garis bg-white px-2 py-2 text-right focus:border-daun outline-none"
-                    />
-                    <span className="w-9 text-sm text-abu">{ing?.unit ?? ""}</span>
-                  </span>
-                  <span className="text-right text-sm tabular-nums">
-                    {line ? (
-                      <>
-                        <span className="block font-semibold">{rp(line.cost)}</span>
-                        <span className="block text-abu">{rp(line.costPerBottle)}/btl</span>
-                      </>
-                    ) : (
-                      <span className="text-abu">—</span>
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Hapus baris"
-                    onClick={() => setRows((prev) => (prev.length > 1 ? prev.filter((x) => x.key !== r.key) : [{ key: Date.now(), ingredientId: "", quantity: "" }]))}
-                    className="justify-self-end rounded-lg px-2 text-xl text-abu hover:text-sambal"
-                  >
-                    ×
-                  </button>
-                </div>
-              );
-            })}
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setRows((prev) => [...prev, { key: Date.now(), ingredientId: "", quantity: "" }])}
-                className="rounded-xl border-2 border-dashed border-daun px-4 py-2 font-semibold text-daun"
-              >
-                Tambah baris bahan
-              </button>
-              {!adding && (
-                <button type="button" onClick={() => setAdding(true)} className="rounded-xl px-4 py-2 font-semibold text-daun hover:bg-daun-muda">
-                  + Bahan baru
-                </button>
-              )}
-            </div>
           </section>
         </form>
 
@@ -306,71 +313,68 @@ export function ProductForm({ ingredients: initialIngredients, initial }: { ingr
             }}
           />
         )}
-        <p className="text-sm text-abu">
-          Harga bahan bisa diperbarui kapan saja di{" "}
-          <Link href="/toko/bahan" className="font-semibold text-daun underline">
-            Bahan
-          </Link>
-          . HPP di sini ikut berubah otomatis.
-        </p>
       </div>
 
-      <aside className="rounded-2xl bg-white border-2 border-daun p-4 lg:sticky lg:top-4">
-        <h2 className="text-lg font-bold">Hitungan HPP</h2>
-        <dl className="mt-3 grid grid-cols-[1fr_auto] items-center gap-y-2 tabular-nums">
-          <dt>Biaya bahan per batch</dt>
+      <aside aria-labelledby="judul-harga" className="panel panel-isi lg:sticky lg:top-9">
+        <h2 id="judul-harga">Harga jual per botol</h2>
+        <label className="isian mt-3 flex items-baseline gap-2 focus-within:border-jeruk-tua focus-within:shadow-[0_0_0_3px_rgb(255_138_0/0.28)]">
+          <span className="text-2xl text-kulit-muda">Rp</span>
+          <input
+            form="produk"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-label="Harga jual per botol (Rp)"
+            value={price}
+            onChange={(e) => setPrice(e.target.value.replace(/\D/g, "") ? formatNumber(digits(e.target.value)) : "")}
+            placeholder="15.000"
+            className="w-full min-w-0 bg-transparent font-tajam text-5xl font-bold tabular-nums tracking-tight outline-none"
+          />
+        </label>
+
+        {cost.hpp > 0 && priceNumber > 0 && profit.profit >= 0 && (
+          <div className="mt-4">
+            <SplitBar parts={[cost.hpp, profit.profit]} />
+          </div>
+        )}
+        <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-2 tabular-nums">
+          <dt className="text-kulit-muda">Biaya bahan per batch</dt>
           <dd className="text-right">{rp(cost.batchCost)}</dd>
-          <dt>Botol per batch</dt>
-          <dd className="text-right">÷ {yieldNumber || "—"}</dd>
-          <dt className="text-lg font-bold">HPP per botol</dt>
-          <dd className="text-right text-2xl font-extrabold">{rp(cost.hpp)}</dd>
+          <dt className="text-kulit-muda">Dibagi botol per batch</dt>
+          <dd className="text-right">{yieldNumber || "belum diisi"}</dd>
+          <dt className="font-semibold">
+            <span aria-hidden className="kunci bg-grafik-tua" />
+            HPP per botol
+          </dt>
+          <dd className="text-right text-lg font-semibold">{rp(cost.hpp)}</dd>
+          <dt className="font-semibold">
+            <span aria-hidden className="kunci bg-grafik" />
+            Laba per botol
+          </dt>
+          <dd className={`text-right text-lg font-semibold ${profit.profit < 0 ? "text-sambal" : ""}`}>{rp(profit.profit)}</dd>
+          <dt className="text-kulit-muda">Margin</dt>
+          <dd className={`text-right ${profit.profit < 0 ? "text-sambal" : ""}`}>
+            {profit.marginPercent === null ? "belum ada" : `${formatQuantity(Math.round(profit.marginPercent * 10) / 10)}%`}
+          </dd>
         </dl>
+        {priceNumber > 0 && profit.profit < 0 && <p className="kabar kabar-salah mt-3">Harga jual di bawah HPP, jualan ini rugi.</p>}
 
-        <div className="mt-4 border-t border-garis pt-4">
-          <label className="grid gap-1">
-            <span className="font-semibold">Harga jual per botol (Rp)</span>
-            <input
-              form="produk"
-              inputMode="numeric"
-              value={price}
-              onChange={(e) => setPrice(e.target.value.replace(/\D/g, "") ? formatNumber(digits(e.target.value)) : "")}
-              placeholder="15.000"
-              className="w-full rounded-xl border-2 border-garis bg-white px-3 py-2 text-right text-2xl font-extrabold tabular-nums focus:border-daun outline-none"
-            />
-          </label>
-          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 tabular-nums">
-            <dt>Laba per botol</dt>
-            <dd className={`text-right font-bold ${profit.profit < 0 ? "text-sambal" : "text-daun"}`}>{rp(profit.profit)}</dd>
-            <dt>Margin</dt>
-            <dd className={`text-right font-bold ${profit.profit < 0 ? "text-sambal" : ""}`}>
-              {profit.marginPercent === null ? "—" : `${formatQuantity(Math.round(profit.marginPercent * 10) / 10)}%`}
-            </dd>
-          </dl>
-          {priceNumber > 0 && profit.profit < 0 && <p className="mt-2 font-semibold text-sambal">Harga jual di bawah HPP, jualan ini rugi.</p>}
-        </div>
-
-        <div className="mt-4 rounded-xl bg-nasi p-3 text-sm">
+        <div className="mt-5 border-t border-kulit/12 pt-4">
           <label className="flex flex-wrap items-center gap-2">
             Saran harga untuk margin
-            <input
-              inputMode="decimal"
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              aria-label="Target margin persen"
-              className="w-14 rounded-lg border-2 border-garis bg-white px-2 py-1 text-right"
-            />
-            %:
-            <strong className="tabular-nums">{suggested > 0 ? formatRupiah(suggested) : "—"}</strong>
+            <input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Target margin persen" className="isian !mt-0 !min-h-11 !w-16 !px-2.5 !py-1 text-right" />%
           </label>
-          {suggested > 0 && suggested !== priceNumber && (
-            <button type="button" onClick={() => setPrice(formatNumber(suggested))} className="mt-2 font-semibold text-daun underline">
-              Pakai harga ini
-            </button>
-          )}
-          <p className="mt-1 text-abu">Dibulatkan ke atas ke kelipatan Rp500.</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <strong className="text-xl font-semibold tabular-nums">{suggested > 0 ? formatRupiah(suggested) : "Isi resep dulu"}</strong>
+            {suggested > 0 && suggested !== priceNumber && (
+              <button type="button" onClick={() => setPrice(formatNumber(suggested))} className="tombol tombol-garis tombol-kecil">
+                Pakai harga ini
+              </button>
+            )}
+          </div>
+          <p className="mt-1 text-[0.9375rem] text-kulit-muda">Dibulatkan ke atas ke kelipatan Rp500.</p>
         </div>
 
-        <label className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        <label className="mt-4 flex flex-wrap items-center gap-2 border-t border-kulit/12 pt-4">
           Peringatan stok botol di
           <input
             form="produk"
@@ -378,24 +382,17 @@ export function ProductForm({ ingredients: initialIngredients, initial }: { ingr
             value={lowStock}
             onChange={(e) => setLowStock(e.target.value.replace(/\D/g, ""))}
             aria-label="Batas peringatan stok botol"
-            className="w-16 rounded-lg border-2 border-garis bg-white px-2 py-1 text-right"
+            className="isian !mt-0 !min-h-11 !w-16 !px-2.5 !py-1 text-right"
           />
           botol
         </label>
 
-        {state.error && (
-          <p role="alert" className="mt-4 rounded-xl bg-sambal-muda px-3 py-2 font-semibold text-sambal">
-            {state.error}
-          </p>
-        )}
-        {state.ok && !pending && (
-          <p role="status" className="mt-4 rounded-xl bg-daun-muda px-3 py-2 font-semibold text-daun-tua">
-            {state.ok}
-          </p>
-        )}
-        <button form="produk" disabled={pending || shrinking} className="mt-4 w-full rounded-xl bg-daun px-4 py-3 font-bold text-white disabled:opacity-60">
-          {shrinking ? "Memproses foto…" : pending ? "Menyimpan…" : "Simpan harga produk"}
-        </button>
+        <div className="mt-5 grid gap-3">
+          <Message state={pending ? {} : state} />
+          <button form="produk" disabled={pending || shrinking} aria-busy={pending || shrinking} className="tombol tombol-jeruk w-full text-lg">
+            {shrinking ? "Memproses foto…" : pending ? "Menyimpan…" : "Simpan harga produk"}
+          </button>
+        </div>
       </aside>
     </div>
   );

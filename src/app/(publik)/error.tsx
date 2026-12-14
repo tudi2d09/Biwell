@@ -1,6 +1,6 @@
 "use client";
 
-import { Bottle } from "@/components/pembeli/Bottle";
+import { Bottle } from "@/components/Bottle";
 import { Notice } from "@/components/pembeli/Notice";
 
 export default function PublicError({ retry }: { error: Error; retry: () => void }) {

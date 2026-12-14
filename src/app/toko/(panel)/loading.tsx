@@ -1,3 +1,9 @@
+import { LoadingBottle } from "@/components/LoadingBottle";
+
 export default function Loading() {
-  return <p className="px-4 py-10 text-abu">Memuat…</p>;
+  return (
+    <div className="grid min-h-[60dvh]">
+      <LoadingBottle label="Memuat…" />
+    </div>
+  );
 }

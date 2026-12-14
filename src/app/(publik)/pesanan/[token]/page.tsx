@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { OrderStatusLive } from "@/components/OrderStatusLive";
-import { LoadingBottle } from "@/components/pembeli/LoadingBottle";
+import { LoadingBottle } from "@/components/LoadingBottle";
 import { requestDb } from "@/server/request-db";
 import { getPublicOrder } from "@/server/orders";
 

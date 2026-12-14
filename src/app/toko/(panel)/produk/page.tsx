@@ -13,14 +13,15 @@ export default async function ProductPage() {
   const db = await requestDb();
   const [product, ingredients, history] = await Promise.all([getProduct(db), listIngredients(db), listProductions(db)]);
   return (
-    <div className="grid gap-5 px-4 py-4">
+    <div className="toko-isi grid gap-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Harga Produk</h1>
-        <p className="text-abu">Hitung HPP per botol dari resep, lalu tentukan harga jual.</p>
+        <h1>Harga produk</h1>
+        <p className="mt-2 text-kulit-muda">Hitung HPP per botol dari resep, lalu tentukan harga jual.</p>
       </div>
       <BottleStock
         stock={product.stock}
         isLow={product.isLow}
+        lowStockThreshold={product.lowStockThreshold}
         batchYield={product.batchYield}
         batchCost={product.cost.batchCost}
         hasRecipe={product.cost.lines.length > 0}

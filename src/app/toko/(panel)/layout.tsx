@@ -7,19 +7,11 @@ import { listLowStock } from "@/server/ingredients";
 import { getShopStatus } from "@/server/settings";
 import { getProduct } from "@/server/product";
 import { formatQuantity } from "@/lib/money";
-import { logout } from "./actions";
 import { BrandLogo } from "@/components/BrandLogo";
+import { WarningIcon } from "@/components/icons";
 import { InstallButton } from "@/components/warung/InstallButton";
-
-const NAV = [
-  { href: "/toko", label: "Pesanan" },
-  { href: "/toko/pesanan-baru", label: "Pesanan baru" },
-  { href: "/toko/produk", label: "Harga Produk" },
-  { href: "/toko/bahan", label: "Bahan" },
-  { href: "/toko/riwayat", label: "Riwayat" },
-  { href: "/toko/laporan", label: "Laporan" },
-  { href: "/toko/pengaturan", label: "Pengaturan" },
-];
+import { ShopNav } from "@/components/warung/ShopNav";
+import Loading from "./loading";
 
 async function Guard({ children }: { children: React.ReactNode }) {
   const admin = await currentAdmin();
@@ -28,41 +20,42 @@ async function Guard({ children }: { children: React.ReactNode }) {
   const [low, status, product] = await Promise.all([listLowStock(db), getShopStatus(db, new Date()), getProduct(db)]);
   return (
     <>
-      {!status.isOpen && (
-        <div role="status" className="bg-sambal text-white">
-          <p className="mx-auto max-w-5xl px-4 py-2 text-sm font-semibold">
-            Toko sedang TUTUP. Pembeli tidak bisa memesan.{" "}
-            <Link href="/toko" className="underline">
-              Buka toko
-            </Link>
-          </p>
-        </div>
-      )}
-      {product.isLow && (
-        <div role="status" className="bg-kunyit-muda border-b border-kunyit/40">
-          <p className="mx-auto max-w-5xl px-4 py-2 text-sm font-semibold">
-            Stok botol tinggal {product.stock}. Pembeli online tidak bisa memesan bila stok habis.{" "}
-            <Link href="/toko/produk" className="underline">
-              Catat produksi
-            </Link>
-          </p>
-        </div>
-      )}
-      {low.length > 0 && (
-        <div role="status" className="bg-sambal-muda text-sambal border-b border-sambal/20">
-          <p className="mx-auto max-w-5xl px-4 py-2 text-sm font-semibold">
-            Stok bahan menipis, segera belanja:{" "}
-            {low.map((i, n) => (
-              <span key={i.id}>
-                {n > 0 && ", "}
-                {i.name} ({formatQuantity(i.stock)} {i.unit})
+      {(!status.isOpen || product.isLow || low.length > 0) && (
+        <div role="status" className="pita">
+          {!status.isOpen && (
+            <p className="pita-tutup">
+              <WarningIcon />
+              <span>
+                <strong className="font-semibold">Toko sedang tutup.</strong> Pembeli tidak bisa memesan.{" "}
+                <Link href="/toko" className="tautan">
+                  Buka toko
+                </Link>
               </span>
-            ))}
-            .{" "}
-            <Link href="/toko/bahan" className="underline">
-              Buka bahan
-            </Link>
-          </p>
+            </p>
+          )}
+          {product.isLow && (
+            <p>
+              <WarningIcon />
+              <span>
+                <strong className="font-semibold">Stok botol tinggal {product.stock}.</strong> Pembeli online tidak bisa memesan bila stok habis.{" "}
+                <Link href="/toko/produk" className="tautan">
+                  Catat produksi
+                </Link>
+              </span>
+            </p>
+          )}
+          {low.length > 0 && (
+            <p>
+              <WarningIcon />
+              <span>
+                <strong className="font-semibold">Stok bahan menipis, segera belanja:</strong>{" "}
+                {low.map((i) => `${i.name} (${formatQuantity(i.stock)} ${i.unit})`).join(", ")}.{" "}
+                <Link href="/toko/bahan" className="tautan">
+                  Buka bahan
+                </Link>
+              </span>
+            </p>
+          )}
         </div>
       )}
       {children}
@@ -72,34 +65,23 @@ async function Guard({ children }: { children: React.ReactNode }) {
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <header className="bg-daun-tua text-white">
-        <div className="mx-auto max-w-5xl px-4 flex items-center gap-4 h-12">
-          <Link href="/toko" className="flex items-center gap-2 font-extrabold tracking-tight">
-            <BrandLogo />
-            Biwell Shot
-          </Link>
-          <span className="text-white/70 text-sm">Toko</span>
-          <span className="ml-auto">
-            <InstallButton />
-          </span>
-          <form action={logout}>
-            <button className="text-sm font-semibold text-white/90 hover:text-white">Keluar</button>
-          </form>
-        </div>
-        <nav aria-label="Menu toko" className="mx-auto max-w-5xl px-2 flex gap-1 overflow-x-auto pb-2">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold text-white/85 hover:bg-white/10 hover:text-white">
-              {n.label}
-            </Link>
-          ))}
-        </nav>
+    <div className="toko">
+      {/* Di tablet dan desktop, logo dan tombol pasang ada di lajur kiri. */}
+      <header className="flex items-center gap-2.5 px-4 pb-1 pt-[max(12px,env(safe-area-inset-top))] md:hidden">
+        <BrandLogo className="h-9 w-9 ring-1 ring-kulit/15" />
+        <span className="font-semibold">
+          Biwell Shot <span className="font-normal text-kulit-muda">Kasir</span>
+        </span>
+        <span className="ml-auto">
+          <InstallButton className="tombol tombol-garis tombol-kecil" />
+        </span>
       </header>
-      <main className="flex-1 w-full mx-auto max-w-5xl">
-        <Suspense fallback={<p className="px-4 py-10 text-abu">Memuat…</p>}>
+      <main>
+        <Suspense fallback={<Loading />}>
           <Guard>{children}</Guard>
         </Suspense>
       </main>
-    </>
+      <ShopNav />
+    </div>
   );
 }

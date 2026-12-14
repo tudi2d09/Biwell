@@ -4,16 +4,26 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdminOrder } from "@/server/orders";
-import { formatNumber, formatRupiah } from "@/lib/money";
-import { formatWibTime, wibDate } from "@/lib/dates";
+import { formatRupiah } from "@/lib/money";
+import { formatDay, formatWibTime, wibDate } from "@/lib/dates";
 import { serviceLabel } from "@/lib/service";
 import { cancelOrderAction, finishOrder, payOrder, type OrderActionResult } from "@/app/toko/(panel)/actions";
 import { printReceipt, type PrintSettings } from "./print";
 import { audioUnlocked, playOrderSound, unlockAudio, useSoundPrefs } from "./order-sound";
 import { usePrintOnArrival } from "./print-prefs";
 import { formatWaNumber, readyMessage, waLink } from "@/lib/whatsapp";
+import { Bottle } from "@/components/Bottle";
+import { BellIcon, ChevronIcon, PrintIcon, WhatsappIcon } from "@/components/icons";
+import { BottleRow } from "./BottleRow";
+import { PayDialog } from "./PayDialog";
 
-type Props = { initial: AdminOrder[]; date: string; settings: PrintSettings & { autoPrint: boolean } };
+type Props = {
+  initial: AdminOrder[];
+  date: string;
+  settings: PrintSettings & { autoPrint: boolean };
+  /** Saklar buka/tutup toko, ditaruh bersama pengaturan perangkat ini. */
+  shopToggle: React.ReactNode;
+};
 type Tab = "MENUNGGU_BAYAR" | "LUNAS" | "LAINNYA";
 
 const TABS: Array<{ id: Tab; label: string }> = [
@@ -22,12 +32,20 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: "LAINNYA", label: "Selesai & batal" },
 ];
 
+const EMPTY: Record<Tab, string> = {
+  MENUNGGU_BAYAR: "Belum ada yang menunggu bayar. Pesanan baru muncul sendiri di sini.",
+  LUNAS: "Tidak ada botol yang perlu disiapkan.",
+  LAINNYA: "Belum ada pesanan yang selesai hari ini.",
+};
+
+const bottlesOf = (o: AdminOrder) => o.items.reduce((n, i) => n + i.quantity, 0);
+
 function inTab(o: AdminOrder, tab: Tab) {
   if (tab === "LAINNYA") return o.status === "SELESAI" || o.status === "BATAL";
   return o.status === tab;
 }
 
-export function OrderBoard({ initial, date: initialDate, settings }: Props) {
+export function OrderBoard({ initial, date: initialDate, settings, shopToggle }: Props) {
   const [orders, setOrders] = useState(initial);
   const [date, setDate] = useState(initialDate);
   const [tab, setTab] = useState<Tab>("MENUNGGU_BAYAR");
@@ -178,187 +196,147 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
   }
 
   const visible = orders.filter((o) => inTab(o, tab));
+  const bottles = visible.reduce((n, o) => n + bottlesOf(o), 0);
 
   return (
-    <div className="px-4 py-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">
-          Pesanan hari ini <span className="text-base font-semibold text-abu">{date.split("-").reverse().join("/")}</span>
-        </h1>
-        <span className="ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={sound.enabled}
-            onClick={() => {
-              const enabled = !sound.enabled;
-              saveSound({ enabled });
-              if (enabled) {
-                unlockAudio();
-                void playOrderSound(sound);
-              }
-            }}
-            className={`rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${sound.enabled ? "border-daun bg-daun-muda text-daun-tua" : "border-garis bg-white"}`}
-          >
-            {sound.enabled ? "Suara pesanan baru: nyala" : "Aktifkan suara pesanan baru"}
-          </button>
-          <Link href="/toko/pengaturan#suara" className="text-sm font-semibold text-daun underline-offset-2 hover:underline">
-            Ganti suara
-          </Link>
-        </span>
-      </div>
+    <div className="toko-isi">
+      <h1>Pesanan hari ini</h1>
+      <p className="mb-4 mt-1.5 text-kulit-muda md:mb-6">{formatDay(date, "hari")}</p>
 
-      <label className="mt-3 flex items-start gap-3 rounded-xl border border-garis bg-white px-4 py-3">
-        <input
-          type="checkbox"
-          checked={printOnArrival}
-          onChange={(e) => setPrintOnArrival(e.target.checked)}
-          className="mt-1 h-5 w-5 accent-daun"
-        />
-        <span>
-          <span className="block font-semibold">Cetak struk otomatis saat pesanan masuk</span>
-          <span className="block text-sm text-abu">
-            {printOnArrival
-              ? "Nyala: struk langsung dicetak begitu pesanan masuk, tidak dicetak lagi saat Lunas."
-              : settings.autoPrint
-                ? "Mati: struk dicetak saat pesanan ditandai Lunas."
-                : "Mati: struk hanya dicetak saat tombol Cetak ditekan."}{" "}
-            Berlaku untuk HP/tablet ini saja. Nyalakan di HP yang tersambung ke printer.
-          </span>
-        </span>
-      </label>
-
-      {printOnArrival && autoPrinted.length > 0 && (
-        <div role="status" className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-kunyit-muda px-4 py-3">
-          <span className="flex-1 font-semibold">
-            Struk {autoPrinted.map((o) => o.number).join(", ")} dikirim ke printer. Tidak keluar?
-          </span>
-          {autoPrinted.map((o) => (
-            <button key={o.id} type="button" onClick={() => printReceipt(o, settings)} className="rounded-lg bg-daun px-3 py-1.5 font-bold text-white">
-              Cetak {o.number}
-            </button>
-          ))}
-          <button type="button" onClick={() => setAutoPrinted([])} className="rounded-lg px-2 py-1.5 text-sm font-semibold text-abu">
-            Tutup
-          </button>
+      <div className="papan">
+        <div className="papan-samping panel px-4 py-3.5 lg:p-5">
+          {shopToggle}
+          <details className="group mt-2 border-t border-kulit/12 pt-1 lg:mt-4 lg:pt-3">
+            <summary className="flex min-h-11 list-none items-center justify-between gap-2 text-[0.9375rem] font-medium [&::-webkit-details-marker]:hidden">
+              <span className="flex flex-wrap gap-x-4 gap-y-1.5">
+                <span className="flex items-center gap-1.5 whitespace-nowrap">
+                  <BellIcon off={!sound.enabled} /> Suara {sound.enabled ? "nyala" : "mati"}
+                </span>
+                <span className="flex items-center gap-1.5 whitespace-nowrap">
+                  <PrintIcon /> Cetak masuk {printOnArrival ? "nyala" : "mati"}
+                </span>
+              </span>
+              <ChevronIcon className="h-5 w-5 transition-transform duration-200 group-open:rotate-180" />
+            </summary>
+            <div className="grid gap-1 pb-2">
+              <label className="baris-saklar">
+                Suara pesanan baru
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={sound.enabled}
+                  onChange={(e) => {
+                    const enabled = e.target.checked;
+                    saveSound({ enabled });
+                    if (enabled) {
+                      unlockAudio();
+                      void playOrderSound(sound);
+                    }
+                  }}
+                  className="saklar"
+                />
+              </label>
+              <p className="text-[0.9375rem]">
+                <Link href="/toko/pengaturan#suara" className="tautan inline-flex min-h-11 items-center">
+                  Ganti suara
+                </Link>
+              </p>
+              <label className="baris-saklar">
+                Cetak struk saat pesanan masuk
+                <input type="checkbox" role="switch" checked={printOnArrival} onChange={(e) => setPrintOnArrival(e.target.checked)} className="saklar" />
+              </label>
+              <p className="text-[0.9375rem] leading-snug text-kulit-muda">
+                {printOnArrival
+                  ? "Struk langsung dicetak begitu pesanan masuk, tidak dicetak lagi saat Lunas."
+                  : settings.autoPrint
+                    ? "Struk dicetak saat pesanan ditandai Lunas."
+                    : "Struk hanya dicetak saat tombol Cetak ditekan."}{" "}
+                Berlaku untuk HP/tablet ini saja. Nyalakan di HP yang tersambung ke printer.
+              </p>
+              <p className="text-[0.9375rem]">
+                <Link href="/toko/pengaturan#jadwal" className="tautan inline-flex min-h-11 items-center">
+                  Atur jam buka otomatis
+                </Link>
+              </p>
+            </div>
+          </details>
         </div>
-      )}
 
-      {sound.enabled && needTap && (
-        <p role="status" className="mt-3 rounded-xl bg-kunyit-muda px-4 py-3 font-semibold">
-          Ketuk di mana saja pada layar agar suara pesanan baru bisa berbunyi.
-        </p>
-      )}
+        <div className="grid min-w-0 gap-4">
+          {sound.enabled && needTap && (
+            <p role="status" className="kabar kabar-ingat">
+              Ketuk di mana saja pada layar agar suara pesanan baru bisa berbunyi.
+            </p>
+          )}
 
-      <div role="tablist" className="mt-4 flex gap-2 overflow-x-auto">
-        {TABS.map((t) => {
-          const n = orders.filter((o) => inTab(o, t.id)).length;
-          return (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded-xl px-4 py-2 font-semibold ${tab === t.id ? "bg-tinta text-white" : "bg-white border border-garis"}`}
-            >
-              {t.label} <span className="tabular-nums opacity-70">{n}</span>
-            </button>
-          );
-        })}
-      </div>
+          {printOnArrival && autoPrinted.length > 0 && (
+            <div role="status" className="kabar kabar-ingat flex flex-wrap items-center gap-2">
+              <span className="flex-1 basis-60">Struk {autoPrinted.map((o) => o.number).join(", ")} dikirim ke printer. Tidak keluar?</span>
+              {autoPrinted.map((o) => (
+                <button key={o.id} type="button" onClick={() => printReceipt(o, settings)} className="tombol tombol-jeruk tombol-kecil">
+                  <PrintIcon /> Cetak {o.number}
+                </button>
+              ))}
+              <button type="button" onClick={() => setAutoPrinted([])} className="tombol tombol-garis tombol-kecil">
+                Tutup
+              </button>
+            </div>
+          )}
 
-      {notice && (
-        <p
-          role="status"
-          className={`mt-4 rounded-xl px-4 py-3 font-semibold ${
-            notice.tone === "ok" ? "bg-daun-muda text-daun-tua" : notice.tone === "warn" ? "bg-kunyit-muda text-tinta" : "bg-sambal-muda text-sambal"
-          }`}
-        >
-          {notice.text}
-        </p>
-      )}
+          <div role="tablist" aria-label="Status pesanan" className="tab-status">
+            {TABS.map((t) => (
+              <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-controls="daftar-pesanan" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
+                <b>{orders.filter((o) => inTab(o, t.id)).length}</b>
+                {t.label}
+              </button>
+            ))}
+          </div>
 
-      {visible.length === 0 ? (
-        <p className="mt-10 text-center text-abu">
-          {tab === "MENUNGGU_BAYAR" ? "Belum ada pesanan yang menunggu bayar. Pesanan baru muncul otomatis." : "Belum ada pesanan di sini."}
-        </p>
-      ) : (
-        <ul className="mt-4 grid gap-3 md:grid-cols-2">
-          {visible.map((o) => (
-            <li
-              key={o.id}
-              onClick={() => fresh.has(o.id) && setFresh((p) => new Set([...p].filter((x) => x !== o.id)))}
-              className={`rounded-2xl bg-white border-2 p-4 ${fresh.has(o.id) ? "border-kunyit" : "border-garis"}`}
-            >
-              <div className="flex items-start gap-3">
-                <span className="rounded-xl bg-kunyit px-3 py-1 text-2xl font-extrabold tabular-nums">{o.number}</span>
-                <span className="flex-1 min-w-0">
-                  <span className="flex items-center gap-2">
-                    <span className="text-lg font-bold truncate">{o.customerName}</span>
-                    {o.viaWhatsapp && <span className="shrink-0 rounded-md bg-[#1f8f4e] px-1.5 py-0.5 text-xs font-bold text-white">WA</span>}
-                  </span>
-                  <span className="block text-sm text-abu">
-                    {serviceLabel(o.serviceType)}, {formatWibTime(new Date(o.createdAt))}
-                    {o.source === "KASIR" ? ", dibuat kasir" : ""}
-                  </span>
-                  {o.customerPhone && (
-                    <a
-                      href={`https://wa.me/${o.customerPhone}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-semibold text-daun underline-offset-2 hover:underline"
-                    >
-                      WA {formatWaNumber(o.customerPhone)}
-                    </a>
-                  )}
-                </span>
-                <span className="text-right">
-                  <span className="block text-lg font-extrabold tabular-nums">{formatRupiah(o.total)}</span>
-                  <span className={`text-sm font-bold ${o.paymentMethod === "QRIS" ? "text-daun" : "text-tinta"}`}>{o.paymentMethod === "CASH" ? "Cash" : "QRIS"}</span>
-                </span>
+          {notice && (
+            <p role={notice.tone === "error" ? "alert" : "status"} className={`kabar ${notice.tone === "ok" ? "kabar-ok" : notice.tone === "warn" ? "kabar-ingat" : "kabar-salah"}`}>
+              {notice.text}
+            </p>
+          )}
+
+          <div role="tabpanel" id="daftar-pesanan" aria-labelledby={`tab-${tab}`}>
+            {visible.length === 0 ? (
+              <div className="grid justify-items-center gap-4 px-4 py-10 text-center text-kulit-muda">
+                <Bottle level={tab === "LAINNYA" ? 0 : 0.12} className="h-32" />
+                <p className="max-w-xs">{EMPTY[tab]}</p>
               </div>
-              <ul className="mt-3 text-[15px]">
-                {o.items.map((i) => (
-                  <li key={i.menuId} className="flex justify-between">
-                    <span>
-                      {i.quantity} × {i.menuName}
-                    </span>
-                    <span className="tabular-nums text-abu">{formatNumber(i.quantity * i.unitPrice)}</span>
-                  </li>
+            ) : tab === "LAINNYA" ? (
+              <ul className="divide-y divide-kulit/12">
+                {visible.map((o) => (
+                  <DoneRow key={o.id} order={o} onPrint={() => printReceipt(o, settings)} />
                 ))}
               </ul>
-              {o.deliveryAddress && <p className="mt-3 rounded-lg bg-nasi px-3 py-2"><span className="font-semibold">Antar ke:</span> {o.deliveryAddress}</p>}
-              {o.note && <p className="mt-3 rounded-lg bg-kunyit-muda px-3 py-2 font-semibold">Catatan: {o.note}</p>}
-              {o.status === "BATAL" && <p className="mt-3 font-semibold text-sambal">Dibatalkan</p>}
-              <div className="mt-4 flex flex-wrap gap-2">
-                {o.status === "MENUNGGU_BAYAR" && (
-                  <>
-                    <button disabled={busy} onClick={() => setPaying(o)} className="flex-1 rounded-xl bg-daun px-4 py-3 font-bold text-white disabled:opacity-60">
-                      Lunas
-                    </button>
-                    <button
-                      disabled={busy}
-                      onClick={() => confirm(`Batalkan pesanan ${o.number} atas nama ${o.customerName}?`) && act(() => cancelOrderAction(o.id), `Pesanan ${o.number} dibatalkan`)}
-                      className="rounded-xl border-2 border-garis px-4 py-3 font-semibold text-sambal"
-                    >
-                      Batal
-                    </button>
-                  </>
+            ) : (
+              <>
+                {tab === "LUNAS" && (
+                  <p className="mb-3 text-lg">
+                    Siapkan <strong className="font-semibold">{bottles} botol</strong> untuk {visible.length} pesanan.
+                  </p>
                 )}
-                {o.status === "LUNAS" && (
-                  <button disabled={busy} onClick={() => finishAndNotify(o)} className="flex-1 rounded-xl bg-daun px-4 py-3 font-bold text-white disabled:opacity-60">
-                    {o.customerPhone ? "Selesai & kabari WA" : "Selesai"}
-                  </button>
-                )}
-                {o.status !== "BATAL" && (
-                  <button onClick={() => printReceipt(o, settings)} className="rounded-xl border-2 border-garis px-4 py-3 font-semibold">
-                    Cetak
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+                <ul className="tiket-daftar">
+                  {visible.map((o) => (
+                    <Ticket
+                      key={o.id}
+                      order={o}
+                      fresh={fresh.has(o.id)}
+                      busy={busy}
+                      onSeen={() => setFresh((p) => new Set([...p].filter((x) => x !== o.id)))}
+                      onPay={() => setPaying(o)}
+                      onCancel={() => confirm(`Batalkan pesanan ${o.number} atas nama ${o.customerName}?`) && act(() => cancelOrderAction(o.id), `Pesanan ${o.number} dibatalkan`)}
+                      onFinish={() => finishAndNotify(o)}
+                      onPrint={() => printReceipt(o, settings)}
+                    />
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
 
       {paying && (
         <PayDialog
@@ -376,80 +354,110 @@ export function OrderBoard({ initial, date: initialDate, settings }: Props) {
   );
 }
 
-function PayDialog({
-  order,
-  busy,
-  error,
-  onClose,
-  onConfirm,
-}: {
+type TicketProps = {
   order: AdminOrder;
+  fresh: boolean;
   busy: boolean;
-  error: string | null;
-  onClose: () => void;
-  onConfirm: (cash: number | null) => void;
-}) {
-  const [cash, setCash] = useState("");
-  const amount = Number(cash.replace(/\D/g, "")) || 0;
-  const isCash = order.paymentMethod === "CASH";
+  onSeen: () => void;
+  onPay: () => void;
+  onCancel: () => void;
+  onFinish: () => void;
+  onPrint: () => void;
+};
+
+/** Pesanan yang masih harus dikerjakan. */
+function Ticket({ order: o, fresh, busy, onSeen, onPay, onCancel, onFinish, onPrint }: TicketProps) {
+  const waiting = o.status === "MENUNGGU_BAYAR";
   return (
-    <div role="dialog" aria-modal aria-label={`Bayar pesanan ${order.number}`} className="fixed inset-0 z-10 grid place-items-end sm:place-items-center bg-black/40">
-      <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-6">
-        <h2 className="text-xl font-extrabold">
-          Tandai lunas {order.number}
-        </h2>
-        <p className="mt-1 text-abu">
-          {order.customerName}, {isCash ? "Cash" : "QRIS"}
-        </p>
-        <p className="mt-4 text-3xl font-extrabold tabular-nums">{formatRupiah(order.total)}</p>
-        {isCash ? (
-          <label className="mt-4 block">
-            <span className="font-semibold">Uang diterima</span>
-            <span className="text-abu"> (boleh dikosongkan)</span>
-            <input
-              autoFocus
-              inputMode="numeric"
-              value={cash}
-              onChange={(e) => setCash(e.target.value)}
-              className="mt-1 w-full rounded-xl border-2 border-garis px-4 py-3 text-2xl tabular-nums focus:border-daun outline-none"
-            />
-            <span className="mt-2 flex flex-wrap gap-2">
-              {[order.total, Math.ceil(order.total / 10000) * 10000, Math.ceil(order.total / 50000) * 50000, 100000]
-                .filter((v, i, a) => v >= order.total && a.indexOf(v) === i)
-                .map((v) => (
-                  <button key={v} type="button" onClick={() => setCash(String(v))} className="rounded-lg bg-nasi border border-garis px-3 py-1.5 font-semibold tabular-nums">
-                    {formatNumber(v)}
-                  </button>
-                ))}
-            </span>
-            {amount > 0 && (
-              <span className={`mt-3 block text-xl font-bold ${amount < order.total ? "text-sambal" : "text-daun"}`}>
-                {amount < order.total ? `Kurang ${formatRupiah(order.total - amount)}` : `Kembalian ${formatRupiah(amount - order.total)}`}
-              </span>
-            )}
-          </label>
-        ) : (
-          <p className="mt-4 rounded-xl bg-kunyit-muda px-4 py-3">Pastikan dana QRIS sebesar {formatRupiah(order.total)} sudah masuk di mutasi sebelum menandai lunas.</p>
-        )}
-        {error && (
-          <p role="alert" className="mt-4 rounded-xl bg-sambal-muda px-4 py-3 font-semibold text-sambal">
-            {error}
-          </p>
-        )}
-        <div className="mt-6 flex gap-2">
-          <button type="button" onClick={onClose} className="rounded-xl border-2 border-garis px-5 py-3 font-semibold">
-            Kembali
-          </button>
-          <button
-            type="button"
-            disabled={busy || (isCash && amount > 0 && amount < order.total)}
-            onClick={() => onConfirm(isCash && amount > 0 ? amount : null)}
-            className="flex-1 rounded-xl bg-daun px-5 py-3 text-lg font-bold text-white disabled:opacity-50"
-          >
-            {busy ? "Menyimpan…" : "Lunas"}
-          </button>
-        </div>
+    <li onClick={() => fresh && onSeen()} data-baru={fresh || undefined} className="tiket">
+      <div className="flex items-baseline gap-3">
+        <span className="tiket-nomor">{o.number}</span>
+        <span className="min-w-0 flex-1 truncate text-lg font-semibold">{o.customerName}</span>
+        <span className="tabular-nums text-kulit-muda">{formatWibTime(new Date(o.createdAt))}</span>
       </div>
-    </div>
+      <p className="mt-1 flex flex-wrap gap-x-3 text-[0.9375rem] text-kulit-muda">
+        {fresh && <strong className="rounded-full bg-lemon px-2.5 font-semibold text-kulit">Baru</strong>}
+        <span className="font-semibold text-kulit">{serviceLabel(o.serviceType)}</span>
+        {o.source === "KASIR" && <span>Dibuat kasir</span>}
+        {o.viaWhatsapp && <span>Dipesan lewat WhatsApp</span>}
+      </p>
+
+      <div className="mt-3">
+        <BottleRow quantity={bottlesOf(o)} filled={!waiting} />
+      </div>
+      <p className="mt-2 text-[0.9375rem] text-kulit-muda">{o.items.length === 1 ? o.items[0].menuName : o.items.map((i) => `${i.quantity} × ${i.menuName}`).join(", ")}</p>
+
+      {o.deliveryAddress && (
+        <p className="mt-2 [overflow-wrap:anywhere]">
+          <span className="font-semibold">Antar ke</span> {o.deliveryAddress}
+        </p>
+      )}
+      {o.note && (
+        <p className="kabar kabar-ingat mt-2 !px-3.5 !py-2 [overflow-wrap:anywhere]">
+          <span className="font-normal">Catatan:</span> {o.note}
+        </p>
+      )}
+      {o.customerPhone && (
+        <a href={`https://wa.me/${o.customerPhone}`} target="_blank" rel="noopener noreferrer" className="tautan mt-1 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap">
+          <WhatsappIcon className="h-5 w-5" /> {formatWaNumber(o.customerPhone)}
+        </a>
+      )}
+
+      <div className="mt-auto flex items-baseline justify-between pt-2">
+        <span className="text-2xl font-semibold tabular-nums tracking-tight">{formatRupiah(o.total)}</span>
+        <span className="font-semibold">{o.paymentMethod === "CASH" ? "Cash" : "QRIS"}</span>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {waiting ? (
+          <button type="button" disabled={busy} onClick={onPay} className="tombol tombol-jeruk flex-1">
+            Lunas
+          </button>
+        ) : (
+          <button type="button" disabled={busy} onClick={onFinish} className={`tombol flex-1 ${o.customerPhone ? "tombol-wa" : "tombol-jeruk"}`}>
+            {o.customerPhone ? (
+              <>
+                <WhatsappIcon className="h-5 w-5" /> Selesai & kabari WA
+              </>
+            ) : (
+              "Selesai"
+            )}
+          </button>
+        )}
+        <button type="button" onClick={onPrint} className="tombol tombol-garis !px-4">
+          <PrintIcon /> Cetak
+        </button>
+        {waiting && (
+          <button type="button" disabled={busy} onClick={onCancel} className="tombol tombol-bahaya !px-3.5">
+            Batal
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** Pesanan yang sudah selesai atau batal: cukup satu baris. */
+function DoneRow({ order: o, onPrint }: { order: AdminOrder; onPrint: () => void }) {
+  const cancelled = o.status === "BATAL";
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <span className={`tiket-nomor !text-xl ${cancelled ? "text-kulit-muda line-through" : ""}`}>{o.number}</span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold">{o.customerName}</p>
+        <p className="text-[0.9375rem] leading-snug text-kulit-muda">
+          {bottlesOf(o)} botol, {serviceLabel(o.serviceType).toLowerCase()}, {formatWibTime(new Date(o.createdAt))}
+        </p>
+        {cancelled && <p className="text-[0.9375rem] font-semibold text-sambal">Dibatalkan</p>}
+      </div>
+      <div className="text-right">
+        <p className={`font-semibold tabular-nums ${cancelled ? "text-kulit-muda line-through" : ""}`}>{formatRupiah(o.total)}</p>
+        <p className="text-[0.9375rem] text-kulit-muda">{o.paymentMethod === "CASH" ? "Cash" : "QRIS"}</p>
+      </div>
+      {!cancelled && (
+        <button type="button" onClick={onPrint} aria-label={`Cetak struk ${o.number}`} className="tombol tombol-garis tombol-kecil h-11 w-11 !p-0">
+          <PrintIcon />
+        </button>
+      )}
+    </li>
   );
 }

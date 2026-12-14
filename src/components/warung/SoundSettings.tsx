@@ -34,33 +34,34 @@ export function SoundSettings() {
     ...(prefs.customDataUrl ? [{ id: "sendiri" as const, label: "Suara sendiri", hint: prefs.customName ?? "File yang diunggah" }] : []),
   ];
 
-  if (!loaded) return <p className="text-abu">Memuat pengaturan suara…</p>;
+  if (!loaded) return <p className="text-kulit-muda">Memuat pengaturan suara…</p>;
 
   return (
-    <div className="grid gap-4">
-      <p className="text-abu">Berbunyi saat pesanan baru masuk di halaman Pesanan. Pengaturan ini berlaku untuk HP/tablet ini saja.</p>
+    <div className="grid gap-5">
+      <p className="text-kulit-muda">Berbunyi saat pesanan baru masuk di halaman Pesanan. Pengaturan ini berlaku untuk HP/tablet ini saja.</p>
 
-      <label className="flex items-center gap-3 font-semibold">
+      <label className="baris-saklar">
+        Bunyikan suara saat ada pesanan baru
         <input
           type="checkbox"
+          role="switch"
           checked={prefs.enabled}
           onChange={(e) => {
             if (e.target.checked) unlockAudio();
             apply({ enabled: e.target.checked }, e.target.checked ? "Suara pesanan baru dinyalakan" : "Suara pesanan baru dimatikan");
           }}
-          className="h-5 w-5 accent-daun"
+          className="saklar"
         />
-        Bunyikan suara saat ada pesanan baru
       </label>
 
-      <fieldset className="grid gap-2">
-        <legend className="mb-1 font-semibold">Pilih suara</legend>
+      <fieldset>
+        <legend className="mb-2 font-semibold">Pilih suara</legend>
         {options.map((o) => (
           <div
             key={o.id}
-            className={`flex items-center gap-3 rounded-xl border-2 px-3 py-2 ${prefs.sound === o.id ? "border-daun bg-daun-muda" : "border-garis"}`}
+            className="flex items-center gap-3 rounded-2xl px-3 py-1.5 transition-colors duration-200 has-checked:bg-lemon"
           >
-            <label className="flex flex-1 cursor-pointer items-center gap-3">
+            <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-3">
               <input
                 type="radio"
                 name="suara"
@@ -69,21 +70,21 @@ export function SoundSettings() {
                   apply({ sound: o.id }, `Suara diganti ke ${o.label}`);
                   void test(o.id);
                 }}
-                className="h-4 w-4 accent-daun"
+                className="h-5 w-5 accent-kulit"
               />
               <span>
                 <span className="block font-semibold">{o.label}</span>
-                <span className="block text-sm text-abu">{o.hint}</span>
+                <span className="block text-[0.9375rem] leading-snug text-kulit-muda">{o.hint}</span>
               </span>
             </label>
-            <button type="button" onClick={() => void test(o.id)} className="rounded-lg border-2 border-garis bg-white px-3 py-1 text-sm font-semibold">
+            <button type="button" onClick={() => void test(o.id)} aria-label={`Coba suara ${o.label}`} className="tombol tombol-garis tombol-kecil bg-white">
               Coba
             </button>
           </div>
         ))}
       </fieldset>
 
-      <label className="grid gap-1">
+      <label className="grid gap-1.5">
         <span className="font-semibold">Volume {Math.round(prefs.volume * 100)}%</span>
         <input
           type="range"
@@ -94,9 +95,9 @@ export function SoundSettings() {
           onChange={(e) => apply({ volume: Number(e.target.value) / 100 })}
           onPointerUp={() => void test(prefs.sound)}
           onKeyUp={() => void test(prefs.sound)}
-          className="accent-daun"
+          className="h-11 accent-jeruk-tua"
         />
-        <span className="text-sm text-abu">Volume HP juga harus menyala dan tidak dalam mode senyap.</span>
+        <span className="text-[0.9375rem] text-kulit-muda">Volume HP juga harus menyala dan tidak dalam mode senyap.</span>
       </label>
 
       <div className="grid gap-2">
@@ -104,6 +105,7 @@ export function SoundSettings() {
         <input
           type="file"
           accept="audio/*"
+          aria-label="Pilih file suara"
           onChange={async (e) => {
             const el = e.currentTarget;
             const file = el.files?.[0];
@@ -123,14 +125,14 @@ export function SoundSettings() {
               setMessage({ tone: "error", text: "File suara tidak bisa dibaca. Coba file lain." });
             }
           }}
-          className="text-sm"
+          className="isian-berkas"
         />
-        <span className="text-sm text-abu">MP3, WAV, atau OGG, maksimal 500 KB. Suara pendek 1–3 detik paling pas.</span>
+        <span className="text-[0.9375rem] text-kulit-muda">MP3, WAV, atau OGG, maksimal 500 KB. Suara pendek 1–3 detik paling pas.</span>
         {prefs.customDataUrl && (
           <button
             type="button"
             onClick={() => apply({ customDataUrl: null, customName: null, sound: prefs.sound === "sendiri" ? "bel" : prefs.sound }, "Suara sendiri dihapus")}
-            className="justify-self-start text-sm font-semibold text-sambal"
+            className="tombol tombol-bahaya tombol-kecil -ml-4 justify-self-start"
           >
             Hapus suara sendiri
           </button>
@@ -138,7 +140,7 @@ export function SoundSettings() {
       </div>
 
       {message && (
-        <p role={message.tone === "error" ? "alert" : "status"} className={`font-semibold ${message.tone === "error" ? "text-sambal" : "text-daun"}`}>
+        <p role={message.tone === "error" ? "alert" : "status"} className={`kabar ${message.tone === "error" ? "kabar-salah" : "kabar-ok"}`}>
           {message.text}
         </p>
       )}

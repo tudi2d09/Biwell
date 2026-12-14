@@ -30,36 +30,25 @@ export function ShopToggle({ initialOpen, schedule }: { initialOpen: boolean; sc
   }
 
   return (
-    <div className={`flex flex-wrap items-center gap-3 rounded-2xl border-2 px-4 py-3 ${open ? "border-daun bg-daun-muda" : "border-sambal bg-sambal-muda"}`}>
-      <span className={`h-3 w-3 rounded-full ${open ? "bg-daun" : "bg-sambal"}`} aria-hidden />
-      <span className="flex-1 min-w-0">
-        <span className="block font-extrabold">{open ? "Toko BUKA" : "Toko TUTUP"}</span>
-        <span className="block text-sm text-abu">{open ? "Pembeli bisa memesan lewat QR code." : "Pembeli melihat pesan tutup dan tidak bisa memesan."}</span>
-        {schedule && (
-          <span className="mt-1 block text-sm">
-            <span className="font-semibold">
-              Jadwal otomatis {schedule.openTime}–{schedule.closeTime} WITA.
-            </span>{" "}
-            {schedule.manualOverride && <span>{open ? "Dibuka" : "Ditutup"} manual. </span>}
-            {schedule.nextChangeText && (
-              <span>
-                {open ? "Tutup" : "Buka"} otomatis {schedule.nextChangeText}.
-              </span>
-            )}
-          </span>
-        )}
-        <a href="/toko/pengaturan#jadwal" className="mt-1 inline-block text-sm font-semibold text-daun underline-offset-2 hover:underline">
-          {schedule ? "Ubah jadwal" : "Atur jam buka otomatis"}
-        </a>
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={open}
-        disabled={pending}
-        onClick={toggle}
-        className={`rounded-xl px-4 py-2.5 font-bold text-white disabled:opacity-60 ${open ? "bg-sambal" : "bg-daun"}`}
-      >
+    <div className="saklar-toko flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="min-w-0 flex-1 basis-44">
+        <p className="flex items-center gap-2 text-lg font-semibold">
+          <span aria-hidden className={`h-3 w-3 rounded-full ${open ? "bg-hijau" : "bg-sambal"}`} />
+          {open ? "Toko buka" : "Toko tutup"}
+        </p>
+        <p className="text-[0.9375rem] leading-snug text-kulit-muda">
+          {!open && "Pembeli tidak bisa memesan. "}
+          {schedule ? (
+            <>
+              {schedule.manualOverride && `${open ? "Dibuka" : "Ditutup"} manual. `}
+              {schedule.nextChangeText ? `${open ? "Tutup" : "Buka"} otomatis ${schedule.nextChangeText}.` : `Jadwal ${schedule.openTime}–${schedule.closeTime} WITA.`}
+            </>
+          ) : (
+            open && "Pembeli bisa memesan lewat QR code."
+          )}
+        </p>
+      </div>
+      <button type="button" role="switch" aria-checked={open} disabled={pending} aria-busy={pending} onClick={toggle} className={`tombol tombol-kecil ${open ? "tombol-garis" : "tombol-jeruk"}`}>
         {pending ? "Menyimpan…" : open ? "Tutup toko" : "Buka toko"}
       </button>
       {error && (

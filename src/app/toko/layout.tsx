@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "./toko.css";
 
 // Halaman toko dipasang sebagai aplikasi terpisah: "Biwell Shot Kasir".
 export const metadata: Metadata = {
@@ -8,10 +9,8 @@ export const metadata: Metadata = {
   icons: { icon: "/icon.png", apple: "/kasir-apple-icon.png" },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#164d2a",
-};
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
-export default function WarungLayout({ children }: { children: React.ReactNode }) {
-  return children;
+export default function ShopLayout({ children }: LayoutProps<"/toko">) {
+  return <div className="biwell flex flex-1 flex-col">{children}</div>;
 }

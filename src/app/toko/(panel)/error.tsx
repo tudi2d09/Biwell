@@ -1,17 +1,22 @@
 "use client";
 
-export default function PanelError({ reset }: { error: Error; reset: () => void }) {
+import { Bottle } from "@/components/Bottle";
+
+export default function PanelError({ retry }: { error: Error; retry: () => void }) {
   return (
-    <div className="px-4 py-10">
-      <h1 className="text-xl font-extrabold">Terjadi kesalahan</h1>
-      <p className="mt-2 text-abu">Halaman ini gagal dimuat. Periksa koneksi internet, lalu coba lagi. Bila gambar yang diunggah terlalu besar, pilih gambar yang lebih kecil.</p>
-      <div className="mt-4 flex gap-2">
-        <button onClick={reset} className="rounded-xl bg-daun px-4 py-2.5 font-bold text-white">
-          Coba lagi
-        </button>
-        <a href="/toko/login" className="rounded-xl border-2 border-garis px-4 py-2 font-semibold">
-          Masuk ulang
-        </a>
+    <div className="toko-isi flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-12">
+      <Bottle level={0} className="h-44 max-sm:hidden" />
+      <div className="max-w-lg">
+        <h1>Halaman ini gagal dimuat</h1>
+        <p className="mt-4 text-kulit-muda">Periksa koneksi internet, lalu coba lagi. Bila gambar yang diunggah terlalu besar, pilih gambar yang lebih kecil.</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button type="button" onClick={retry} className="tombol tombol-jeruk">
+            Coba lagi
+          </button>
+          <a href="/toko/login" className="tombol tombol-garis">
+            Masuk ulang
+          </a>
+        </div>
       </div>
     </div>
   );

@@ -8,8 +8,8 @@ export function LoginForm() {
   const [state, action, pending] = useActionState(login, {});
   const [username, setUsername] = useState("");
   return (
-    <form action={action} className="mt-8 grid gap-4">
-      <label className="grid gap-1">
+    <form action={action} className="mt-8 grid gap-5">
+      <label>
         <span className="font-semibold">Username</span>
         <input
           name="username"
@@ -18,24 +18,24 @@ export function LoginForm() {
           autoComplete="username"
           autoCapitalize="none"
           required
-          className="rounded-xl border-2 border-garis bg-white px-4 py-3 text-lg focus:border-daun outline-none"
+          className="isian"
         />
       </label>
-      <label className="grid gap-1">
+      <label>
         <span className="font-semibold">Password</span>
         <PasswordInput
           name="password"
           autoComplete="current-password"
           required
-          inputClassName="rounded-xl border-2 border-garis bg-white px-4 py-3 text-lg focus:border-daun outline-none"
+          inputClassName="isian"
         />
       </label>
       {state.error && (
-        <p role="alert" className="rounded-xl bg-sambal-muda px-4 py-3 font-semibold text-sambal">
+        <p role="alert" className="kabar kabar-salah">
           {state.error}
         </p>
       )}
-      <button disabled={pending} className="rounded-2xl bg-daun py-4 text-lg font-bold text-white disabled:opacity-60">
+      <button disabled={pending} aria-busy={pending} className="tombol tombol-jeruk mt-2 text-lg">
         {pending ? "Memeriksa…" : "Masuk"}
       </button>
     </form>

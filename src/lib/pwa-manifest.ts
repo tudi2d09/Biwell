@@ -5,7 +5,7 @@ export type PwaApp = "pembeli" | "kasir";
 /**
  * Dua aplikasi terpisah di satu situs:
  * - "pembeli": beranda pemesanan (/), dipasang pembeli lewat scan QR.
- * - "kasir": halaman toko (/warung), dipasang di HP/tablet kasir.
+ * - "kasir": halaman toko (/toko), dipasang di HP/tablet kasir.
  * id berbeda sehingga keduanya bisa terpasang berdampingan di HP yang sama.
  */
 export function buildManifest(app: PwaApp): MetadataRoute.Manifest {
@@ -17,14 +17,14 @@ export function buildManifest(app: PwaApp): MetadataRoute.Manifest {
   if (app === "kasir") {
     return {
       ...base,
-      background_color: "#f7f8f5",
+      background_color: "#3b1c08",
       id: "/toko",
       name: "Biwell Shot Kasir",
       short_name: "Kasir",
       description: "Terima pesanan, harga produk, stok, dan laporan Biwell Shot.",
       start_url: "/toko",
       scope: "/toko",
-      theme_color: "#164d2a",
+      theme_color: "#ffffff",
       icons: [
         { src: "/kasir-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
         { src: "/kasir-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

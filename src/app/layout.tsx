@@ -1,19 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { PwaRegister } from "@/components/PwaRegister";
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
-  subsets: ["latin"],
-  preload: false, // hanya dipakai halaman toko; halaman pembeli memakai Geologica
-});
+// Geologica (OFL, lihat src/app/fonts/OFL.txt), huruf yang sama dengan web profil.
+const geologica = localFont({ src: "./fonts/geologica.woff2", variable: "--font-geologica", weight: "100 900" });
+const tajam = localFont({ src: "./fonts/geologica-sharp.woff2", variable: "--font-geologica-tajam", weight: "700" });
 
 export const metadata: Metadata = {
   title: "Biwell Shot",
   description: "Pesan ginger shot Biwell Shot langsung dari HP, ambil di toko atau diantar.",
   applicationName: "Biwell Shot",
-  // Aplikasi pembeli. Halaman /warung menimpanya dengan manifest kasir (src/app/toko/layout.tsx).
+  // Aplikasi pembeli. Halaman /toko menimpanya dengan manifest kasir (src/app/toko/layout.tsx).
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.png", apple: "/apple-icon.png" },
   // Saat dipasang ke layar utama iPhone: tampil seperti aplikasi, tanpa bilah Safari.
@@ -28,7 +26,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${jakarta.variable} h-full antialiased`}>
+    <html lang="id" className={`${geologica.variable} ${tajam.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         {children}
         <PwaRegister />

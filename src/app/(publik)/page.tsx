@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ClosedGate } from "@/components/ClosedGate";
 import { BuyerOrderForm } from "@/components/pembeli/BuyerOrderForm";
-import { LoadingBottle } from "@/components/pembeli/LoadingBottle";
+import { LoadingBottle } from "@/components/LoadingBottle";
 import { SoldOut } from "@/components/pembeli/SoldOut";
 import { requestDb } from "@/server/request-db";
 import { getPublicProduct } from "@/server/product";

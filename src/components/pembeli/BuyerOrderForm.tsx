@@ -7,7 +7,7 @@ import { formatRupiah } from "@/lib/money";
 import { SERVICE_LABEL, type ServiceType } from "@/lib/service";
 import type { PublicProduct } from "@/server/product";
 import { BottleShelf } from "./BottleShelf";
-import { MinusIcon, PlusIcon } from "./icons";
+import { MinusIcon, PlusIcon } from "../icons";
 
 const QUICK = [1, 3, 5, 7, 10];
 const MAX = 99;
@@ -252,7 +252,7 @@ export function BuyerOrderForm({ product, shopHasWhatsapp, action }: Props) {
                 <span className="block text-xl font-semibold leading-tight min-[390px]:text-[1.4rem] tabular-nums tracking-tight">{formatRupiah(total)}</span>
                 {delivery && <span className="block text-sm text-kulit-muda">belum ongkir</span>}
               </p>
-              <button type="submit" disabled={pending} aria-busy={pending} className="tombol tombol-jeruk min-h-15 grow !px-4 text-base min-[390px]:!px-5 min-[390px]:text-[1.0625rem]">
+              <button type="submit" disabled={pending} aria-busy={pending} className="tombol tombol-jeruk grow !px-4 text-base min-[390px]:!px-5 min-[390px]:text-[1.0625rem]">
                 {pending ? "Mengirim…" : viaWhatsapp ? "Lanjut ke WhatsApp" : "Pesan sekarang"}
               </button>
             </div>

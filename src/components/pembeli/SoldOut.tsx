@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import type { PublicProduct } from "@/server/product";
-import { Bottle } from "./Bottle";
+import { Bottle } from "../Bottle";
 import { Notice } from "./Notice";
 
 /** Stok habis, atau produk belum bisa dijual (harga belum diatur). Botol terisi pelan selama stok dicek ulang. */

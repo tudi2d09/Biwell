@@ -1,3 +1,4 @@
+import { ChevronIcon } from "@/components/icons";
 import { PaymentSummaryCards } from "@/components/warung/PaymentSummaryCards";
 import { requireAdmin } from "@/server/auth";
 import { requestDb } from "@/server/request-db";
@@ -9,7 +10,6 @@ import { formatRupiah } from "@/lib/money";
 export const metadata = { title: "Riwayat pembayaran — Biwell Shot" };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const field = "rounded-xl border-2 border-garis bg-white px-3 py-2";
 
 export default async function HistoryPage({ searchParams }: PageProps<"/toko/riwayat">) {
   await requireAdmin();
@@ -28,70 +28,73 @@ export default async function HistoryPage({ searchParams }: PageProps<"/toko/riw
     if (!(err instanceof UserError)) throw err;
     error = err.message;
   }
-  const content = history ? (
-      <>
-        <div className="mt-4">
-          <PaymentSummaryCards summary={history.summary} />
-        </div>
-        {history.orders.length === 0 ? (
-          <p className="mt-8 text-center text-abu">Belum ada pembayaran pada tanggal ini.</p>
-        ) : (
-          <ul className="mt-4 divide-y divide-garis rounded-2xl bg-white border border-garis">
-            {history.orders.map((o) => (
-              <li key={o.id}>
-                <details className="group px-4 py-3">
-                  <summary className="flex cursor-pointer list-none items-center gap-3">
-                    <span className="rounded-lg bg-kunyit px-2 font-extrabold tabular-nums">{o.number}</span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block font-semibold truncate">{o.customerName}</span>
-                      <span className="block text-sm text-abu">{o.paidAt ? formatWibDateTime(new Date(o.paidAt)) : ""}</span>
-                    </span>
-                    <span className="text-right">
-                      <span className="block font-extrabold tabular-nums">{formatRupiah(o.total)}</span>
-                      <span className="text-sm font-semibold">{o.paymentMethod === "CASH" ? "Cash" : "QRIS"}</span>
-                    </span>
-                  </summary>
-                  <ul className="mt-2 pl-2 text-sm text-abu">
-                    {o.items.map((i) => (
-                      <li key={i.menuId}>
-                        {i.quantity} × {i.menuName} ({formatRupiah(i.unitPrice)})
-                      </li>
-                    ))}
-                    {o.note && <li>Catatan: {o.note}</li>}
-                  </ul>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-      </>
-    ) : (
-      <p className="mt-4 rounded-xl bg-sambal-muda px-4 py-3 font-semibold text-sambal">{error}</p>
-    );
 
   return (
-    <div className="px-4 py-4">
-      <h1 className="text-2xl font-extrabold tracking-tight">Riwayat pembayaran</h1>
-      <form className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="grid gap-1 text-sm font-semibold">
-          Dari
-          <input type="date" name="dari" defaultValue={from} className={field} />
+    <div className="toko-isi max-w-4xl">
+      <h1>Riwayat pembayaran</h1>
+      <form className="mt-5 grid grid-cols-2 items-end gap-2.5 sm:flex sm:flex-wrap">
+        <label className="min-w-0">
+          <span className="font-semibold">Dari</span>
+          <input type="date" name="dari" defaultValue={from} className="isian" />
         </label>
-        <label className="grid gap-1 text-sm font-semibold">
-          Sampai
-          <input type="date" name="sampai" defaultValue={to} className={field} />
+        <label className="min-w-0">
+          <span className="font-semibold">Sampai</span>
+          <input type="date" name="sampai" defaultValue={to} className="isian" />
         </label>
-        <label className="grid gap-1 text-sm font-semibold">
-          Metode
-          <select name="metode" defaultValue={method ?? ""} className={field}>
+        <label className="min-w-0 sm:w-36">
+          <span className="font-semibold">Metode</span>
+          <select name="metode" defaultValue={method ?? ""} className="isian">
             <option value="">Semua</option>
             <option value="CASH">Cash</option>
             <option value="QRIS">QRIS</option>
           </select>
         </label>
-        <button className="rounded-xl bg-daun px-4 py-2.5 font-bold text-white">Tampilkan</button>
+        <button className="tombol tombol-jeruk">Tampilkan</button>
       </form>
-      {content}
+
+      {!history ? (
+        <p role="alert" className="kabar kabar-salah mt-6">
+          {error}
+        </p>
+      ) : (
+        <>
+          <section aria-label="Uang masuk" className="panel panel-isi mt-6">
+            <PaymentSummaryCards summary={history.summary} />
+          </section>
+          {history.orders.length === 0 ? (
+            <p className="py-12 text-center text-kulit-muda">Belum ada pembayaran pada tanggal ini.</p>
+          ) : (
+            <ul className="mt-6 divide-y divide-kulit/12 border-y border-kulit/12">
+              {history.orders.map((o) => (
+                <li key={o.id}>
+                  <details className="group">
+                    <summary className="flex min-h-16 list-none items-center gap-3 py-2.5 [&::-webkit-details-marker]:hidden">
+                      <span className="tiket-nomor !text-xl">{o.number}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{o.customerName}</span>
+                        <span className="block text-[0.9375rem] tabular-nums text-kulit-muda">{o.paidAt ? formatWibDateTime(new Date(o.paidAt)) : ""}</span>
+                      </span>
+                      <span className="text-right">
+                        <span className="block font-semibold tabular-nums">{formatRupiah(o.total)}</span>
+                        <span className="block text-[0.9375rem] text-kulit-muda">{o.paymentMethod === "CASH" ? "Cash" : "QRIS"}</span>
+                      </span>
+                      <ChevronIcon className="h-5 w-5 text-kulit-muda transition-transform duration-200 group-open:rotate-180" />
+                    </summary>
+                    <ul className="pb-4 text-kulit-muda">
+                      {o.items.map((i) => (
+                        <li key={i.menuId}>
+                          {i.quantity} × {i.menuName} ({formatRupiah(i.unitPrice)})
+                        </li>
+                      ))}
+                      {o.note && <li className="[overflow-wrap:anywhere]">Catatan: {o.note}</li>}
+                    </ul>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </div>
   );
 }

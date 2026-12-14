@@ -10,8 +10,8 @@ export default async function ManualOrderPage() {
   await requireAdmin();
   const product = await getPublicProduct(await requestDb());
   return (
-    <div className="max-w-xl">
-      <h1 className="px-4 pt-4 text-2xl font-extrabold tracking-tight">Pesanan baru di toko</h1>
+    <div className="toko-isi max-w-5xl">
+      <h1 className="mb-5 md:mb-8">Pesanan baru</h1>
       <OrderForm product={product} action={submitManualOrder} />
     </div>
   );

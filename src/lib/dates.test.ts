@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, describeWhen, formatWibDateTime, formatWibTime, wibDate } from "./dates";
+import { addDays, describeWhen, formatDay, formatWibDateTime, formatWibTime, wibDate } from "./dates";
 
 describe("formatWibDateTime", () => {
   it("format dd/mm/yyyy hh:mm dalam WITA", () => {
@@ -27,4 +27,12 @@ describe("describeWhen", () => {
   it("hari ini", () => expect(describeWhen(new Date("2026-11-27T21:00:00+08:00"), now)).toBe("pukul 21:00"));
   it("besok", () => expect(describeWhen(new Date("2026-11-28T08:00:00+08:00"), now)).toBe("besok pukul 08:00"));
   it("lebih jauh", () => expect(describeWhen(new Date("2026-11-30T08:00:00+08:00"), now)).toBe("30/11/2026 08:00"));
+});
+
+describe("formatDay", () => {
+  it("menulis tanggal yang sama di zona waktu mana pun", () => {
+    expect(formatDay("2026-12-14", "hari")).toBe("Senin, 14 Desember");
+    expect(formatDay("2026-12-14", "pendek")).toBe("14 Des");
+    expect(formatDay("2026-01-01")).toBe("1 Januari 2026");
+  });
 });

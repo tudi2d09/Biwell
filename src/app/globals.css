@@ -1,30 +1,26 @@
 @import "tailwindcss";
+@import "./biwell.css" layer(components);
 
-/* Palet Biwell Shot: warna jahe hangat. Nama token dipertahankan dari kode asal (daun = warna utama). */
+/* Palet Biwell Shot, sama dengan web profil: putih, jeruk, lemon, tulisan cokelat kulit jahe. */
 @theme {
-  --color-daun: #a8480c;
-  --color-daun-tua: #6f2f06;
-  --color-daun-muda: #fcebd9;
-  --color-kunyit: #f2b705;
-  --color-kunyit-muda: #fdf3cf;
-  --color-sambal: #c8281e;
-  --color-sambal-muda: #fbe6e4;
-  --color-nasi: #fbf7f0;
-  --color-tinta: #221a14;
-  --color-abu: #6a6158;
-  --color-garis: #e8dfd3;
-  --font-sans: var(--font-jakarta), system-ui, sans-serif;
-
-  /* Halaman pembeli: senada dengan web profil (putih, jeruk, lemon, tulisan cokelat kulit jahe). */
   --color-jeruk: #ff8a00;
   --color-jeruk-tua: #b04600;
+  --color-jeruk-muda: #fff4e6;
   --color-lemon: #ffd60a;
+  --color-lemon-muda: #fff3b3;
   --color-kulit: #3b1c08;
   --color-kulit-muda: #6a4830;
+  --color-hijau: #17803f;
+  /* Grafik: terbaca juga oleh mata buta warna, kontras ke putih di atas 3:1. */
+  --color-grafik: #e87400;
+  --color-grafik-tua: #8f4a1f;
+  --color-sambal: #c8281e;
+  --color-sambal-muda: #fdebe9;
 }
 
-/* inline: variabel fontnya baru ada di dalam .pembeli, bukan di :root. */
+/* inline: variabel fontnya dipasang di <html> oleh src/app/layout.tsx. */
 @theme inline {
+  --font-sans: var(--font-geologica), system-ui, sans-serif;
   --font-tajam: var(--font-geologica-tajam), var(--font-geologica), system-ui, sans-serif;
 }
 
@@ -33,13 +29,8 @@ html {
 }
 
 body {
-  background: var(--color-nasi);
-  color: var(--color-tinta);
-}
-
-:focus-visible {
-  outline: 3px solid var(--color-kunyit);
-  outline-offset: 2px;
+  background: #fff;
+  color: var(--color-kulit);
 }
 
 @media (prefers-reduced-motion: reduce) {

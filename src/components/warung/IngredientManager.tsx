@@ -1,22 +1,17 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useState } from "react";
 import type { Ingredient } from "@/db/schema";
 import { UNITS, type Unit } from "@/lib/units";
 import { formatQuantity, formatRupiah } from "@/lib/money";
 import { parseDecimal } from "@/lib/parse";
 import { unitPriceFromPurchase } from "@/lib/pricing";
-import { changeStock, removeIngredient, saveIngredient, type FormResult } from "@/app/toko/(panel)/bahan/actions";
+import { changeStock, removeIngredient, saveIngredient } from "@/app/toko/(panel)/bahan/actions";
+import { PlusIcon, TrashIcon } from "@/components/icons";
+import { Message } from "./Message";
+import { StockMeter } from "./StockMeter";
 
 type Row = Ingredient & { isLow: boolean };
-
-const input = "w-full rounded-xl border-2 border-garis bg-white px-3 py-2 focus:border-daun outline-none";
-
-function Message({ state }: { state: FormResult }) {
-  if (state.error) return <p role="alert" className="text-sambal font-semibold">{state.error}</p>;
-  if (state.ok) return <p role="status" className="text-daun font-semibold">{state.ok}</p>;
-  return null;
-}
 
 function IngredientForm({ initial, onDone }: { initial?: Row; onDone: () => void }) {
   const [state, action, pending] = useActionState(saveIngredient, {});
@@ -38,50 +33,49 @@ function IngredientForm({ initial, onDone }: { initial?: Row; onDone: () => void
   useEffect(() => {
     if (state.at) onDone();
   }, [state.at, onDone]);
+  const perUnit = unitPriceFromPurchase(parseDecimal(v.purchasePrice), parseDecimal(v.purchaseQty));
   return (
-    <form action={action} className="grid gap-3 rounded-2xl bg-white border-2 border-daun p-4 sm:grid-cols-2">
+    <form action={action} className="muncul grid gap-4 sm:grid-cols-2">
       {initial && <input type="hidden" name="id" value={initial.id} />}
-      <label className="grid gap-1 sm:col-span-2">
+      <label className="sm:col-span-2">
         <span className="font-semibold">Nama bahan</span>
-        <input {...bind("name")} required maxLength={60} className={input} />
+        <input {...bind("name")} required maxLength={60} className="isian" />
       </label>
-      <label className="grid gap-1">
+      <label>
         <span className="font-semibold">Satuan</span>
-        <select name="unit" value={unit} onChange={(e) => setUnit(e.target.value as Unit)} className={input}>
+        <select name="unit" value={unit} onChange={(e) => setUnit(e.target.value as Unit)} className="isian">
           {UNITS.map((u) => (
             <option key={u}>{u}</option>
           ))}
         </select>
       </label>
       {!initial && (
-        <label className="grid gap-1">
+        <label>
           <span className="font-semibold">Stok awal ({unit})</span>
-          <input {...bind("stock")} inputMode="decimal" required className={input} />
+          <input {...bind("stock")} inputMode="decimal" required className="isian" />
         </label>
       )}
-      <label className="grid gap-1">
+      <label className="sm:col-start-1">
         <span className="font-semibold">Harga beli (Rp)</span>
-        <input {...bind("purchasePrice")} inputMode="decimal" required placeholder="45000" className={input} />
+        <input {...bind("purchasePrice")} inputMode="decimal" required placeholder="45000" className="isian" />
       </label>
-      <label className="grid gap-1">
+      <label>
         <span className="font-semibold">Isi / jumlah beli ({unit})</span>
-        <input {...bind("purchaseQty")} inputMode="decimal" required placeholder="1000" className={input} />
-        <span className="text-sm text-abu">
-          {unitPriceFromPurchase(parseDecimal(v.purchasePrice), parseDecimal(v.purchaseQty)) > 0
-            ? `= ${formatRupiah(unitPriceFromPurchase(parseDecimal(v.purchasePrice), parseDecimal(v.purchaseQty)))} per ${unit}`
-            : "Seperti di nota belanja: harga sekian untuk isi sekian."}
+        <input {...bind("purchaseQty")} inputMode="decimal" required placeholder="1000" className="isian" />
+        <span className="mt-1.5 block text-[0.9375rem] text-kulit-muda">
+          {perUnit > 0 ? `= ${formatRupiah(perUnit)} per ${unit}` : "Seperti di nota belanja: harga sekian untuk isi sekian."}
         </span>
       </label>
-      <label className="grid gap-1">
+      <label className="sm:col-span-2">
         <span className="font-semibold">Batas peringatan stok ({unit})</span>
-        <input {...bind("lowStockThreshold")} inputMode="decimal" required className={input} />
-        <span className="text-sm text-abu">Muncul peringatan restok saat stok sama atau di bawah angka ini.</span>
+        <input {...bind("lowStockThreshold")} inputMode="decimal" required className="isian" />
+        <span className="mt-1.5 block text-[0.9375rem] text-kulit-muda">Muncul peringatan restok saat stok sama atau di bawah angka ini.</span>
       </label>
-      <div className="flex items-center gap-2 sm:col-span-2">
-        <button disabled={pending} className="rounded-xl bg-daun px-5 py-2.5 font-bold text-white disabled:opacity-60">
-          {initial ? "Simpan perubahan" : "Tambah bahan"}
+      <div className="flex flex-wrap items-center gap-2.5 sm:col-span-2">
+        <button disabled={pending} aria-busy={pending} className="tombol tombol-jeruk">
+          {pending ? "Menyimpan…" : initial ? "Simpan perubahan" : "Tambah bahan"}
         </button>
-        <button type="button" onClick={onDone} className="rounded-xl border-2 border-garis px-4 py-2 font-semibold">
+        <button type="button" onClick={onDone} className="tombol tombol-garis">
           Batal
         </button>
         <Message state={state} />
@@ -97,17 +91,17 @@ function StockForm({ row, mode, onDone }: { row: Row; mode: "tambah" | "koreksi"
     if (state.at) onDone();
   }, [state.at, onDone]);
   return (
-    <form action={action} className="mt-3 flex flex-wrap items-end gap-2">
+    <form action={action} className="muncul mt-3 flex flex-wrap items-end gap-2.5">
       <input type="hidden" name="id" value={row.id} />
       <input type="hidden" name="mode" value={mode} />
-      <label className="grid gap-1">
-        <span className="text-sm font-semibold">{mode === "tambah" ? `Tambah berapa ${row.unit}?` : `Stok sebenarnya (${row.unit})`}</span>
-        <input name="amount" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" required autoFocus className={`${input} w-40`} />
+      <label>
+        <span className="font-semibold">{mode === "tambah" ? `Tambah berapa ${row.unit}?` : `Stok sebenarnya (${row.unit})`}</span>
+        <input name="amount" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" required autoFocus className="isian !w-40 text-right text-xl font-semibold tabular-nums" />
       </label>
-      <button disabled={pending} className="rounded-xl bg-daun px-4 py-2.5 font-bold text-white disabled:opacity-60">
+      <button disabled={pending} aria-busy={pending} className="tombol tombol-jeruk">
         Simpan
       </button>
-      <button type="button" onClick={onDone} className="rounded-xl border-2 border-garis px-4 py-2 font-semibold">
+      <button type="button" onClick={onDone} className="tombol tombol-garis">
         Batal
       </button>
       <Message state={state} />
@@ -126,10 +120,14 @@ function DeleteForm({ row }: { row: Row }) {
       className="contents"
     >
       <input type="hidden" name="id" value={row.id} />
-      <button disabled={pending} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-sambal hover:bg-sambal-muda">
-        Hapus
+      <button disabled={pending} aria-label={`Hapus ${row.name}`} className="grid h-11 w-11 place-items-center rounded-full text-kulit-muda transition-colors duration-200 hover:bg-sambal-muda hover:text-sambal">
+        <TrashIcon />
       </button>
-      {state.error && <p role="alert" className="basis-full text-sambal font-semibold">{state.error}</p>}
+      {state.error && (
+        <div className="basis-full">
+          <Message state={state} />
+        </div>
+      )}
     </form>
   );
 }
@@ -137,66 +135,74 @@ function DeleteForm({ row }: { row: Row }) {
 export function IngredientManager({ rows }: { rows: Row[] }) {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<{ id: number; what: "ubah" | "tambah" | "koreksi" } | null>(null);
-  const close = () => setOpen(null);
+  const close = useCallback(() => setOpen(null), []);
+  const closeAdding = useCallback(() => setAdding(false), []);
 
   return (
-    <div className="px-4 py-4">
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">Bahan</h1>
+    <div className="toko-isi max-w-4xl">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1>Bahan</h1>
         {!adding && (
-          <button onClick={() => setAdding(true)} className="ml-auto rounded-xl bg-daun px-4 py-2 font-bold text-white">
-            Tambah bahan
+          <button type="button" onClick={() => setAdding(true)} className="tombol tombol-jeruk">
+            <PlusIcon /> Tambah bahan
           </button>
         )}
       </div>
-      <p className="mt-1 text-abu">Harga bahan di sini dipakai untuk menghitung HPP per botol di Harga Produk. Stok bahan berkurang otomatis saat produksi dicatat.</p>
+      <p className="mt-2 max-w-prose text-kulit-muda">Harga bahan di sini dipakai untuk menghitung HPP per botol di Harga produk. Stok bahan berkurang otomatis saat produksi dicatat.</p>
 
       {adding && (
-        <div className="mt-4">
-          <IngredientForm onDone={() => setAdding(false)} />
+        <div className="panel panel-isi mt-6">
+          <h2 className="mb-4">Bahan baru</h2>
+          <IngredientForm onDone={closeAdding} />
         </div>
       )}
 
-      {rows.length === 0 && !adding && <p className="mt-10 text-center text-abu">Belum ada bahan. Tambahkan bahan seperti jahe, lemon, madu, botol, dan label.</p>}
+      {rows.length === 0 && !adding && <p className="py-12 text-center text-kulit-muda">Belum ada bahan. Tambahkan bahan seperti jahe, lemon, madu, botol, dan label.</p>}
 
-      <ul className="mt-4 grid gap-3">
-        {rows.map((r) => (
-          <li key={r.id} className={`rounded-2xl bg-white border-2 p-4 ${r.isLow ? "border-sambal" : "border-garis"}`}>
-            {open?.id === r.id && open.what === "ubah" ? (
-              <IngredientForm initial={r} onDone={close} />
-            ) : (
-              <>
-                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                  <span className="text-lg font-bold">{r.name}</span>
-                  {r.isLow && <span className="rounded bg-sambal px-2 text-sm font-bold text-white">Menipis</span>}
-                  <span className="ml-auto text-xl font-extrabold tabular-nums">
-                    {formatQuantity(r.stock)} <span className="text-base font-semibold text-abu">{r.unit}</span>
-                  </span>
-                </div>
-                <p className="mt-1 text-sm text-abu">
-                  Beli {formatRupiah(r.purchasePrice)} / {formatQuantity(r.purchaseQty)} {r.unit} = {formatRupiah(r.pricePerUnit)} per {r.unit}, peringatan di{" "}
-                  {formatQuantity(r.lowStockThreshold)} {r.unit}
-                </p>
-                {open?.id === r.id && open.what !== "ubah" ? (
-                  <StockForm row={r} mode={open.what} onDone={close} />
-                ) : (
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    <button onClick={() => setOpen({ id: r.id, what: "tambah" })} className="rounded-lg bg-daun-muda px-3 py-1.5 text-sm font-bold text-daun-tua">
-                      Tambah stok
-                    </button>
-                    <button onClick={() => setOpen({ id: r.id, what: "koreksi" })} className="rounded-lg px-3 py-1.5 text-sm font-semibold hover:bg-nasi">
-                      Koreksi stok
-                    </button>
-                    <button onClick={() => setOpen({ id: r.id, what: "ubah" })} className="rounded-lg px-3 py-1.5 text-sm font-semibold hover:bg-nasi">
-                      Ubah
-                    </button>
-                    <DeleteForm row={r} />
+      <ul className="mt-5 divide-y divide-kulit/12 border-t border-kulit/12">
+        {rows.map((r) => {
+          const editing = open?.id === r.id ? open.what : null;
+          return (
+            <li key={r.id} className="py-5">
+              {editing === "ubah" ? (
+                <IngredientForm initial={r} onDone={close} />
+              ) : (
+                <>
+                  <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-4">
+                    <h2>{r.name}</h2>
+                    <p className={`text-right text-2xl font-semibold tabular-nums tracking-tight ${r.isLow ? "text-sambal" : ""}`}>
+                      {formatQuantity(r.stock)} <span className="text-base font-normal tracking-normal">{r.unit}</span>
+                    </p>
                   </div>
-                )}
-              </>
-            )}
-          </li>
-        ))}
+                  <div className="my-2.5">
+                    <StockMeter stock={r.stock} threshold={r.lowStockThreshold} isLow={r.isLow} />
+                  </div>
+                  <p className="text-[0.9375rem] text-kulit-muda">
+                    {r.isLow && <strong className="font-semibold text-sambal">Menipis. </strong>}
+                    Peringatan di {formatQuantity(r.lowStockThreshold)} {r.unit}. Harga {formatRupiah(r.pricePerUnit)} per {r.unit}, dari beli {formatRupiah(r.purchasePrice)} untuk{" "}
+                    {formatQuantity(r.purchaseQty)} {r.unit}.
+                  </p>
+                  {editing ? (
+                    <StockForm key={editing} row={r} mode={editing} onDone={close} />
+                  ) : (
+                    <div className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-2">
+                      <button type="button" onClick={() => setOpen({ id: r.id, what: "tambah" })} className="tombol tombol-garis tombol-kecil">
+                        Tambah stok
+                      </button>
+                      <button type="button" onClick={() => setOpen({ id: r.id, what: "koreksi" })} className="tombol tombol-kecil !px-3">
+                        Koreksi
+                      </button>
+                      <button type="button" onClick={() => setOpen({ id: r.id, what: "ubah" })} className="tombol tombol-kecil !px-3">
+                        Ubah
+                      </button>
+                      <DeleteForm row={r} />
+                    </div>
+                  )}
+                </>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

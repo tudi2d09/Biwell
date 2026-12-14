@@ -6,8 +6,8 @@ import type { PublicOrder } from "@/server/orders";
 import { formatRupiah } from "@/lib/money";
 import { serviceLabel } from "@/lib/service";
 import { buyerToShopMessage, waLink } from "@/lib/whatsapp";
-import { Bottle } from "./pembeli/Bottle";
-import { CheckIcon, DownloadIcon, WhatsappIcon } from "./pembeli/icons";
+import { Bottle } from "./Bottle";
+import { CheckIcon, DownloadIcon, WhatsappIcon } from "./icons";
 
 /** Botol di halaman status terisi sesuai kemajuan pesanan. */
 const STEPS = [
