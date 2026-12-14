@@ -26,13 +26,13 @@ export function buildManifest(app: PwaApp): MetadataRoute.Manifest {
       scope: "/toko",
       theme_color: "#ffffff",
       icons: [
-        { src: "/kasir-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-        { src: "/kasir-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-        { src: "/kasir-icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        { src: "/biwell-kasir-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: "/biwell-kasir-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: "/biwell-kasir-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
       shortcuts: [
-        { name: "Pesanan baru", short_name: "Pesanan baru", url: "/toko/pesanan-baru", icons: [{ src: "/kasir-icon-192.png", sizes: "192x192" }] },
-        { name: "Harga Produk", short_name: "Produk", url: "/toko/produk", icons: [{ src: "/kasir-icon-192.png", sizes: "192x192" }] },
+        { name: "Pesanan baru", short_name: "Pesanan baru", url: "/toko/pesanan-baru", icons: [{ src: "/biwell-kasir-192.png", sizes: "192x192" }] },
+        { name: "Harga Produk", short_name: "Produk", url: "/toko/produk", icons: [{ src: "/biwell-kasir-192.png", sizes: "192x192" }] },
       ],
     };
   }
@@ -47,9 +47,9 @@ export function buildManifest(app: PwaApp): MetadataRoute.Manifest {
     scope: "/",
     theme_color: "#ffffff",
     icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/biwell-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/biwell-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/biwell-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

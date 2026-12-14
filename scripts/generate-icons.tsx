@@ -29,13 +29,16 @@ async function render(size: number, path: string, background: string, scale = 0.
 }
 
 async function main() {
-  await render(192, "public/icon-192.png", PEMBELI);
-  await render(512, "public/icon-512.png", PEMBELI);
-  await render(180, "public/apple-icon.png", PEMBELI);
+  // Nama file ikut berganti bila logo berubah: Chrome memperbarui ikon aplikasi terpasang berdasarkan URL-nya.
+  await render(192, "public/biwell-192.png", PEMBELI, 0.78);
+  await render(512, "public/biwell-512.png", PEMBELI, 0.78);
+  await render(512, "public/biwell-maskable-512.png", PEMBELI);
+  await render(180, "public/biwell-apple.png", PEMBELI, 0.7);
   await render(64, "src/app/icon.png", "transparent", 0.96);
-  await render(192, "public/kasir-icon-192.png", KASIR);
-  await render(512, "public/kasir-icon-512.png", KASIR);
-  await render(180, "public/kasir-apple-icon.png", KASIR);
+  await render(192, "public/biwell-kasir-192.png", KASIR, 0.78);
+  await render(512, "public/biwell-kasir-512.png", KASIR, 0.78);
+  await render(512, "public/biwell-kasir-maskable-512.png", KASIR);
+  await render(180, "public/biwell-kasir-apple.png", KASIR, 0.7);
 }
 
 main().catch((err) => {

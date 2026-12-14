@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { requestDb } from "@/server/request-db";
 import { countUsers } from "@/server/users";
 import { Bottle } from "@/components/Bottle";
+import { BrandLogo } from "@/components/BrandLogo";
 import { LoginForm } from "./LoginForm";
 import { SetupForm } from "./SetupForm";
 
@@ -35,8 +36,10 @@ export default function LoginPage() {
         <Bottle level={1} className="h-[min(64dvh,540px)]" />
       </div>
       <div className="mx-auto w-full max-w-sm lg:mx-0">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/ui/logo.webp" alt="Biwell Shot" width={601} height={168} className="mb-10 h-11 w-auto" />
+        <div className="mb-10 flex items-center gap-3 text-lg font-semibold tracking-tight">
+          <BrandLogo className="h-14 w-14 ring-1 ring-kulit/15" />
+          <span>Biwell Shot</span>
+        </div>
         <Suspense fallback={<p className="text-kulit-muda">Memuat…</p>}>
           <Content />
         </Suspense>

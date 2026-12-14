@@ -1,9 +1,9 @@
 // Service worker Biwell Shot.
 // Sengaja minimal: tidak menyimpan menu, pesanan, atau data apa pun agar selalu terbaru.
 // Hanya menampilkan halaman "tidak ada koneksi" saat membuka halaman tanpa internet.
-const CACHE = "biwell-v3";
+const CACHE = "biwell-v4";
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/icon-192.png"];
+const PRECACHE = [OFFLINE_URL, "/biwell-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));

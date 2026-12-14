@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   applicationName: "Biwell Shot Kasir",
   manifest: "/kasir.webmanifest",
   appleWebApp: { capable: true, title: "Kasir Biwell Shot", statusBarStyle: "default" },
-  icons: { icon: "/icon.png", apple: "/kasir-apple-icon.png" },
+  icons: { icon: "/icon.png", apple: "/biwell-kasir-apple.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };

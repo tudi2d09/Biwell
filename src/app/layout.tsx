@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   applicationName: "Biwell Shot",
   // Aplikasi pembeli. Halaman /toko menimpanya dengan manifest kasir (src/app/toko/layout.tsx).
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.png", apple: "/apple-icon.png" },
+  icons: { icon: "/icon.png", apple: "/biwell-apple.png" },
   // Saat dipasang ke layar utama iPhone: tampil seperti aplikasi, tanpa bilah Safari.
   appleWebApp: { capable: true, title: "Biwell Shot", statusBarStyle: "default" },
 };
