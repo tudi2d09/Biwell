@@ -4,7 +4,7 @@ import { BuyerOrderForm } from "@/components/pembeli/BuyerOrderForm";
 import { LoadingBottle } from "@/components/LoadingBottle";
 import { SoldOut } from "@/components/pembeli/SoldOut";
 import { requestDb } from "@/server/request-db";
-import { getPublicProduct } from "@/server/product";
+import { listPublicProducts } from "@/server/product";
 import { getSettings } from "@/server/settings";
 import { submitOrder } from "./actions";
 
@@ -20,7 +20,8 @@ export default function Beranda() {
 
 async function Order() {
   const db = await requestDb();
-  const [product, s] = await Promise.all([getPublicProduct(db), getSettings(db)]);
-  if (!product.available) return <SoldOut product={product} />;
-  return <BuyerOrderForm product={product} shopHasWhatsapp={!!s.whatsappNumber} action={submitOrder} />;
+  const [all, s] = await Promise.all([listPublicProducts(db), getSettings(db)]);
+  const products = all.filter((p) => p.onSale);
+  if (!products.some((p) => p.available)) return <SoldOut products={all} />;
+  return <BuyerOrderForm products={products} shopHasWhatsapp={!!s.whatsappNumber} action={submitOrder} />;
 }

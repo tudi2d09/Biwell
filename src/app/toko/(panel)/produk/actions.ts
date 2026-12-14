@@ -21,6 +21,8 @@ function fail(err: unknown, fallback: string): ProductResult {
   return { error: fallback };
 }
 
+const productId = (fd: FormData) => Number(fd.get("productId"));
+
 function wholeNumber(v: FormDataEntryValue | null): number {
   const s = String(v ?? "").replace(/[.\s]/g, "").trim();
   return /^\d+$/.test(s) ? Number(s) : NaN;
@@ -43,7 +45,7 @@ export async function saveProduct(_prev: ProductResult, fd: FormData): Promise<P
       imageId = await saveImage(db, { mime: photo.type, data: new Uint8Array(await photo.arrayBuffer()) });
     }
     if (fd.get("removePhoto") === "on") imageId = null;
-    await updateProduct(db, {
+    await updateProduct(db, productId(fd), {
       name: String(fd.get("name") ?? ""),
       description: String(fd.get("description") ?? ""),
       imageId,
@@ -85,7 +87,7 @@ export async function quickAddIngredient(_prev: NewIngredientResult, fd: FormDat
 export async function addProduction(_prev: ProductResult, fd: FormData): Promise<ProductResult> {
   try {
     await requireAdmin();
-    const { bottles, warnings } = await recordProduction(await getDb(), parseDecimal(fd.get("batches")));
+    const { bottles, warnings } = await recordProduction(await getDb(), productId(fd), parseDecimal(fd.get("batches")));
     refresh();
     return { ok: [`Produksi dicatat: +${bottles} botol.`, ...warnings].join(" "), at: Date.now() };
   } catch (err) {
@@ -96,7 +98,7 @@ export async function addProduction(_prev: ProductResult, fd: FormData): Promise
 export async function correctStock(_prev: ProductResult, fd: FormData): Promise<ProductResult> {
   try {
     await requireAdmin();
-    await setProductStock(await getDb(), wholeNumber(fd.get("stock")));
+    await setProductStock(await getDb(), productId(fd), wholeNumber(fd.get("stock")));
     refresh();
     return { ok: "Stok botol dikoreksi", at: Date.now() };
   } catch (err) {

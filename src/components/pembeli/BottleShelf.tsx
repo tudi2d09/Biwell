@@ -1,8 +1,11 @@
 import type { CSSProperties } from "react";
+import { bottleImage, bottleScale, sampleBottles } from "@/lib/sizes";
 import { MAX_ON_SHELF, shelfLayout } from "@/lib/shelf";
 
-/** Rak berisi botol sebanyak yang dipesan. Semua botol selalu ada di DOM supaya masuk dan keluarnya halus. */
-export function BottleShelf({ quantity }: { quantity: number }) {
+/** Rak berisi botol sebanyak yang dipesan; `bottles` berisi ukuran tiap botol. Semua botol selalu ada di DOM supaya masuk dan keluarnya halus. */
+export function BottleShelf({ bottles }: { bottles: Array<number | null> }) {
+  const quantity = bottles.length;
+  const shown = sampleBottles(bottles, MAX_ON_SHELF);
   const { slots, width } = shelfLayout(quantity);
   const last = slots[slots.length - 1];
   const rest = quantity - MAX_ON_SHELF;
@@ -16,17 +19,18 @@ export function BottleShelf({ quantity }: { quantity: number }) {
       <span className="rak-papan" />
       {Array.from({ length: MAX_ON_SHELF }, (_, i) => {
         const slot = slots[i] ?? last;
+        const size = shown[i] ?? shown[shown.length - 1];
         return (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={i}
-            src="/ui/botol-isi.webp"
+            src={bottleImage(size, true)}
             alt=""
             width={373}
             height={820}
             data-luar={i >= slots.length || undefined}
             className="rak-botol"
-            style={{ "--x": slot.x, "--y": slot.y, "--s": slot.scale, zIndex: 4 - slot.row } as CSSProperties}
+            style={{ "--x": slot.x, "--y": slot.y, "--s": slot.scale * bottleScale(size), zIndex: 4 - slot.row } as CSSProperties}
           />
         );
       })}

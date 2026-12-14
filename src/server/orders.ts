@@ -37,7 +37,14 @@ export type CreateOrderInput = {
   items: Array<{ menuId: number; quantity: number }>;
 };
 
-export type AdminOrderItem = { menuId: number; menuName: string; unitPrice: number; quantity: number };
+export type AdminOrderItem = {
+  menuId: number;
+  menuName: string;
+  /** Ukuran botol, untuk gambar. null bila produknya sudah tidak ada. */
+  sizeMl: number | null;
+  unitPrice: number;
+  quantity: number;
+};
 export type AdminOrder = Order & { number: string; items: AdminOrderItem[] };
 
 export type PublicOrder = {
@@ -49,7 +56,7 @@ export type PublicOrder = {
   paymentMethod: PaymentMethod;
   status: OrderStatus;
   total: number;
-  items: Array<{ name: string; quantity: number; unitPrice: number }>;
+  items: Array<{ name: string; sizeMl: number | null; quantity: number; unitPrice: number }>;
   createdAt: Date;
   qrisImageUrl: string | null;
   /** Nama dan nomor WhatsApp toko untuk tombol "Chat toko". */
@@ -118,7 +125,7 @@ export async function createOrder(
   const lines: Array<{ menuId: number; menuName: string; unitPrice: number; unitCost: number; quantity: number }> = [];
   for (const [menuId, quantity] of qtyByMenu) {
     const m = await getProductForOrder(db, menuId);
-    assertUser(m.price > 0, "Harga produk belum diatur. Atur dulu di halaman Harga Produk");
+    assertUser(m.price > 0, `Harga ${m.name} belum diatur. Atur dulu di halaman Harga Produk`);
     if (input.source === "PEMBELI") {
       if (!m.active || m.stock <= 0) throw new UserError(`Maaf kak, ${m.name} sedang habis`);
       assertUser(quantity <= m.stock, `Maaf kak, stok ${m.name} tinggal ${m.stock} botol`);
@@ -168,10 +175,15 @@ export async function createOrder(
 async function loadItems(db: Db, orderIds: number[]): Promise<Map<number, AdminOrderItem[]>> {
   const map = new Map<number, AdminOrderItem[]>();
   if (orderIds.length === 0) return map;
-  const rows = await db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds)).orderBy(orderItems.id);
-  for (const r of rows) {
+  const rows = await db
+    .select({ item: orderItems, sizeMl: menus.sizeMl })
+    .from(orderItems)
+    .leftJoin(menus, eq(menus.id, orderItems.menuId))
+    .where(inArray(orderItems.orderId, orderIds))
+    .orderBy(orderItems.id);
+  for (const { item: r, sizeMl } of rows) {
     const list = map.get(r.orderId) ?? [];
-    list.push({ menuId: r.menuId, menuName: r.menuName, unitPrice: r.unitPrice, quantity: r.quantity });
+    list.push({ menuId: r.menuId, menuName: r.menuName, sizeMl, unitPrice: r.unitPrice, quantity: r.quantity });
     map.set(r.orderId, list);
   }
   return map;
@@ -216,7 +228,7 @@ export async function getPublicOrder(db: Db, token: string): Promise<PublicOrder
     paymentMethod: o.paymentMethod,
     status: o.status,
     total: o.total,
-    items: items.map((i) => ({ name: i.menuName, quantity: i.quantity, unitPrice: i.unitPrice })),
+    items: items.map((i) => ({ name: i.menuName, sizeMl: i.sizeMl, quantity: i.quantity, unitPrice: i.unitPrice })),
     createdAt: o.createdAt,
     qrisImageUrl: o.paymentMethod === "QRIS" ? imageUrl(settings.qrisImageId) : null,
     shopName: settings.shopName,

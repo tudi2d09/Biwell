@@ -1,11 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import type { PublicProduct } from "@/server/product";
+import { cartItems, pickSize, quantityOf, setQuantity, startCart } from "@/lib/cart";
 import { formatRupiah } from "@/lib/money";
+import { qtyField } from "@/lib/order-fields";
 import { SERVICE_LABEL, type ServiceType } from "@/lib/service";
-import { MinusIcon, PlusIcon } from "./icons";
+import { expandBottles, sizeLabel, sizeSummary } from "@/lib/sizes";
+import { QuantityStepper, SizePicker } from "./BottlePicker";
 import { BottleRow } from "./warung/BottleRow";
 import { CashInput } from "./warung/CashInput";
 import { usePrintOnArrival } from "./warung/print-prefs";
@@ -21,16 +23,16 @@ export type OrderFormState = {
 };
 
 type Props = {
-  product: PublicProduct;
+  /** Ukuran yang sudah ada harganya, paling sedikit satu. */
+  products: PublicProduct[];
   action: (prev: OrderFormState, formData: FormData) => Promise<OrderFormState>;
 };
 
-const QUICK = [1, 3, 5, 7, 10];
 const MAX = 99;
 
 /** Form pesanan baru untuk kasir. Halaman pembeli memakai components/pembeli/BuyerOrderForm.tsx. */
-export function OrderForm({ product, action }: Props) {
-  const [qty, setQty] = useState(1);
+export function OrderForm({ products, action }: Props) {
+  const [cart, setCart] = useState(() => startCart(products[0].id));
   const [serviceType, setServiceType] = useState<ServiceType>("PICKUP");
   const [payment, setPayment] = useState<"CASH" | "QRIS">("CASH");
   const [markPaid, setMarkPaid] = useState(true);
@@ -48,7 +50,7 @@ export function OrderForm({ product, action }: Props) {
   useEffect(() => {
     if (state.resetKey) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reset setelah aksi server berhasil
-      setQty(1);
+      setCart(startCart(products[0].id));
       setServiceType("PICKUP");
       setCash("");
       setCustomerName("");
@@ -63,27 +65,19 @@ export function OrderForm({ product, action }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya dijalankan sekali per pesanan tersimpan (resetKey)
   }, [state.resetKey]);
 
-  const total = product.price * qty;
+  const active = products.find((p) => p.id === cart.activeId) ?? products[0];
+  const qty = quantityOf(cart, active.id);
+  const items = cartItems(cart, products).map(({ product, quantity }) => ({ id: product.id, sizeMl: product.sizeMl, price: product.price, quantity }));
+  const total = items.reduce((n, i) => n + i.quantity * i.price, 0);
   const delivery = serviceType === "DELIVERY";
   // Data pembeli hanya wajib untuk pesanan antar. Pembeli yang datang langsung cukup jumlah dan cara bayar.
   const showDetails = delivery || detailsOpen;
 
-  if (product.price <= 0) {
-    return (
-      <p className="max-w-prose text-kulit-muda">
-        Harga jual belum diatur. Atur dulu di{" "}
-        <Link href="/toko/produk" className="tautan">
-          Harga produk
-        </Link>
-        .
-      </p>
-    );
-  }
-
   return (
     <form action={formAction} className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
-      <input type="hidden" name="productId" value={product.id} />
-      <input type="hidden" name="quantity" value={qty} />
+      {items.map((i) => (
+        <input key={i.id} type="hidden" name={qtyField(i.id)} value={i.quantity} />
+      ))}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-7">
         {state.success && (
@@ -96,44 +90,18 @@ export function OrderForm({ product, action }: Props) {
           <h2 id="judul-jumlah" className="sr-only">
             Jumlah botol
           </h2>
-          <BottleRow quantity={qty} filled hideCount />
-          <div className="mt-4 flex items-center justify-center gap-5">
-            <button type="button" aria-label="Kurangi satu botol" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className="tombol tombol-garis h-16 w-16 !p-0">
-              <MinusIcon />
-            </button>
-            <input
-              aria-label="Jumlah botol"
-              inputMode="numeric"
-              autoComplete="off"
-              value={qty}
-              onFocus={(e) => e.target.select()}
-              onChange={(e) => {
-                const n = Number(e.target.value.replace(/\D/g, "")) || 1;
-                setQty(Math.min(Math.max(1, n), MAX));
-              }}
-              className="h-16 w-24 rounded-2xl bg-transparent text-center font-tajam text-6xl font-bold tabular-nums tracking-tight"
-            />
-            <button type="button" aria-label="Tambah satu botol" disabled={qty >= MAX} onClick={() => setQty((q) => Math.min(MAX, q + 1))} className="tombol tombol-jeruk h-16 w-16 !p-0">
-              <PlusIcon />
-            </button>
-          </div>
-          <div className="mt-3 flex justify-center gap-2">
-            {QUICK.map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-label={`${n} botol`}
-                aria-pressed={qty === n}
-                onClick={() => setQty(n)}
-                className="h-11 min-w-13 rounded-full px-3 font-semibold tabular-nums ring-1 ring-kulit/20 transition-colors duration-200 aria-pressed:bg-lemon aria-pressed:ring-jeruk-tua/40"
-              >
-                {n}
-              </button>
-            ))}
+          {products.length > 1 && (
+            <div className="mb-4 flex justify-center">
+              <SizePicker products={products} cart={cart} onPick={(id) => setCart((c) => pickSize(c, id))} />
+            </div>
+          )}
+          <BottleRow bottles={expandBottles(items)} filled hideCount />
+          <div className="mt-4">
+            <QuantityStepper cart={cart} max={MAX} onChange={(n) => setCart((c) => setQuantity(c, n, MAX))} label={sizeLabel(active.sizeMl)} minusClass="tombol-garis" />
           </div>
           <p className="mt-3 text-center text-[0.9375rem] text-kulit-muda">
-            {product.name}, {formatRupiah(product.price)} per botol.{" "}
-            <span className={product.stock < qty ? "font-semibold text-sambal" : ""}>Stok tercatat {product.stock} botol.</span>
+            {active.name}, {formatRupiah(active.price)} per botol.{" "}
+            <span className={active.stock < qty ? "font-semibold text-sambal" : ""}>Stok tercatat {active.stock} botol.</span>
           </p>
         </section>
 
@@ -251,7 +219,7 @@ export function OrderForm({ product, action }: Props) {
 
         <div className="bilah-toko kaca">
           <p aria-live="polite" aria-atomic="true" className="shrink-0 leading-tight lg:basis-full">
-            <span className="block text-[0.9375rem] text-kulit-muda">{qty} botol</span>
+            <span className="block text-[0.9375rem] text-kulit-muda">{products.length > 1 ? sizeSummary(items) : `${qty} botol`}</span>
             <span className="block text-xl font-semibold tabular-nums tracking-tight lg:font-tajam lg:text-5xl lg:font-bold">{formatRupiah(total)}</span>
           </p>
           <button type="submit" disabled={pending} aria-busy={pending} className="tombol tombol-jeruk text-lg">

@@ -6,6 +6,7 @@ import { UNITS, type Unit } from "@/lib/units";
 import { calculateCost, calculateProfit, suggestPrice, unitPriceFromPurchase } from "@/lib/pricing";
 import { formatNumber, formatQuantity, formatRupiah } from "@/lib/money";
 import { parseDecimal } from "@/lib/parse";
+import { defaultPhoto, sizeLabel } from "@/lib/sizes";
 import { quickAddIngredient, saveProduct } from "@/app/toko/(panel)/produk/actions";
 import { PlusIcon, TrashIcon } from "@/components/icons";
 import { Message } from "./Message";
@@ -14,6 +15,8 @@ import { SplitBar } from "./SplitBar";
 
 export type IngredientOption = { id: number; name: string; unit: Unit; pricePerUnit: number };
 export type ProductInitial = {
+  id: number;
+  sizeMl: number;
   name: string;
   description: string | null;
   imageUrl: string | null;
@@ -132,13 +135,14 @@ export function ProductForm({ ingredients: initialIngredients, initial }: { ingr
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <form id="produk" action={submit} className="grid grid-cols-[minmax(0,1fr)] gap-6">
+          <input type="hidden" name="productId" value={initial.id} />
           <input type="hidden" name="imageId" value={initial.imageId ?? ""} />
           <input type="hidden" name="composition" value={JSON.stringify(valid.map(({ ing, qty }) => ({ ingredientId: ing.id, quantity: qty })))} />
           <input type="hidden" name="price" value={priceNumber} />
           <input type="hidden" name="lowStockThreshold" value={digits(lowStock)} />
 
           <section aria-labelledby="judul-resep" className="panel panel-isi">
-            <h2 id="judul-resep">Resep per batch</h2>
+            <h2 id="judul-resep">Resep botol {sizeLabel(initial.sizeMl)} per batch</h2>
             <p className="mt-1.5 text-kulit-muda">Isi bahan untuk satu kali produksi, lalu berapa botol yang dihasilkan. Botol, tutup, dan label juga dimasukkan sebagai bahan.</p>
             <label className="mt-4 flex flex-wrap items-center gap-3 font-semibold">
               Hasil per batch
@@ -242,13 +246,13 @@ export function ProductForm({ ingredients: initialIngredients, initial }: { ingr
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={200}
                 rows={2}
-                placeholder="Contoh: Jahe, lemon, kunyit, dan madu. 60 ml, diminum sekali teguk."
+                placeholder={`Contoh: Jahe, lemon, kunyit, dan madu. ${sizeLabel(initial.sizeMl)}.`}
                 className="isian"
               />
             </label>
             <div className="flex items-center gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={preview && !removePhoto ? preview : "/produk.webp"} alt="Foto produk" className="h-24 w-24 shrink-0 rounded-2xl object-cover ring-1 ring-kulit/15" />
+              <img src={preview && !removePhoto ? preview : defaultPhoto(initial.sizeMl)} alt="Foto produk" className="h-24 w-24 shrink-0 rounded-2xl object-cover ring-1 ring-kulit/15" />
               <div className="grid min-w-0 gap-1">
                 <label className="grid gap-1.5">
                   <span className="font-semibold">Foto produk</span>
@@ -316,7 +320,7 @@ export function ProductForm({ ingredients: initialIngredients, initial }: { ingr
       </div>
 
       <aside aria-labelledby="judul-harga" className="panel panel-isi lg:sticky lg:top-9">
-        <h2 id="judul-harga">Harga jual per botol</h2>
+        <h2 id="judul-harga">Harga jual botol {sizeLabel(initial.sizeMl)}</h2>
         <label className="isian mt-3 flex items-baseline gap-2 focus-within:border-jeruk-tua focus-within:shadow-[0_0_0_3px_rgb(255_138_0/0.28)]">
           <span className="text-2xl text-kulit-muda">Rp</span>
           <input
@@ -390,7 +394,7 @@ export function ProductForm({ ingredients: initialIngredients, initial }: { ingr
         <div className="mt-5 grid gap-3">
           <Message state={pending ? {} : state} />
           <button form="produk" disabled={pending || shrinking} aria-busy={pending || shrinking} className="tombol tombol-jeruk w-full text-lg">
-            {shrinking ? "Memproses foto…" : pending ? "Menyimpan…" : "Simpan harga produk"}
+            {shrinking ? "Memproses foto…" : pending ? "Menyimpan…" : `Simpan botol ${sizeLabel(initial.sizeMl)}`}
           </button>
         </div>
       </aside>

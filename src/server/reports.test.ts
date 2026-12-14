@@ -3,10 +3,13 @@ import { createTestDb } from "@/db/test-db";
 import type { Db } from "@/db/client";
 import { createIngredient } from "./ingredients";
 import { cancelOrder, createOrder, markOrderDone, markOrderPaid, type CreateOrderInput } from "./orders";
-import { getProduct, recordProduction, setProductStock, updateProduct } from "./product";
+import { getProduct, listProducts, recordProduction, setProductStock, updateProduct } from "./product";
 import { getDailyReport, getPaymentHistory, getThirtyDayReport } from "./reports";
 
 let db: Db;
+/** Botol 60 ml. */
+let kecilId: number;
+/** Botol 100 ml. */
 let productId: number;
 
 function order(qty: number, method: "CASH" | "QRIS", serviceType: "PICKUP" | "DELIVERY" = "PICKUP"): CreateOrderInput {
@@ -31,8 +34,8 @@ beforeEach(async () => {
   db = await createTestDb();
   // HPP Rp5.000 per botol: 100 pcs × Rp50 ÷ 1 botol per batch.
   const bahan = await createIngredient(db, { name: "Bahan", unit: "pcs", stock: 1_000_000, purchasePrice: 50, purchaseQty: 1, lowStockThreshold: 0 });
-  productId = (await getProduct(db)).id;
-  await updateProduct(db, {
+  [kecilId, productId] = (await listProducts(db)).map((p) => p.id);
+  await updateProduct(db, productId, {
     name: "Ginger Shot",
     imageId: null,
     active: true,
@@ -41,7 +44,7 @@ beforeEach(async () => {
     lowStockThreshold: 0,
     composition: [{ ingredientId: bahan.id, quantity: 100 }],
   });
-  await setProductStock(db, 1000);
+  await setProductStock(db, productId, 1000);
 });
 
 const D = "2026-11-17";
@@ -64,10 +67,22 @@ describe("laporan harian", () => {
     expect(r.services).toEqual({ PICKUP: { orders: 2, bottles: 3 }, DELIVERY: { orders: 1, bottles: 1 } });
   });
 
+  it("penjualan dirinci per ukuran", async () => {
+    await updateProduct(db, kecilId, { name: "Ginger Shot", imageId: null, active: true, price: 10000, batchYield: 1, lowStockThreshold: 0, composition: [] });
+    const { id } = await createOrder(db, { ...order(2, "CASH"), items: [{ menuId: productId, quantity: 2 }, { menuId: kecilId, quantity: 3 }] }, NOON);
+    await markOrderPaid(db, id, {}, NOON);
+    const r = await getDailyReport(db, D);
+    expect(r.sizes).toEqual([
+      { menuId: kecilId, sizeMl: 60, bottles: 3, revenue: 30000, cost: 0, profit: 30000 },
+      { menuId: productId, sizeMl: 100, bottles: 2, revenue: 30000, cost: 10000, profit: 20000 },
+    ]);
+    expect(r.sales).toMatchObject({ bottles: 5, revenue: 60000 });
+  });
+
   it("laba memakai HPP saat dipesan, bukan HPP sekarang", async () => {
     await paidOrder(1, "CASH", NOON);
-    const p = await getProduct(db);
-    await updateProduct(db, { ...p, composition: p.cost.lines.map((l) => ({ ingredientId: l.ingredientId, quantity: l.quantity * 2 })) });
+    const p = await getProduct(db, productId);
+    await updateProduct(db, productId, { ...p, composition: p.cost.lines.map((l) => ({ ingredientId: l.ingredientId, quantity: l.quantity * 2 })) });
     expect((await getDailyReport(db, D)).sales.cost).toBe(5000);
   });
 
@@ -79,7 +94,7 @@ describe("laporan harian", () => {
   });
 
   it("produksi hari itu ikut tercatat", async () => {
-    await recordProduction(db, 2, NOON);
+    await recordProduction(db, productId, 2, NOON);
     expect((await getDailyReport(db, D)).produced).toEqual({ bottles: 2, cost: 10000 });
   });
 });

@@ -3,27 +3,33 @@
 import { useActionState, useRef, useState } from "react";
 import type { OrderFormState } from "@/components/OrderForm";
 import { validateBuyer, type BuyerErrors, type BuyerFields } from "@/lib/buyer-form";
+import { cartItems, pickSize, quantityOf, setQuantity, startCart } from "@/lib/cart";
 import { formatRupiah } from "@/lib/money";
+import { qtyField } from "@/lib/order-fields";
 import { SERVICE_LABEL, type ServiceType } from "@/lib/service";
+import { expandBottles, sizeLabel, sizeSummary } from "@/lib/sizes";
 import type { PublicProduct } from "@/server/product";
+import { QuantityStepper, SizePicker } from "../BottlePicker";
 import { BottleShelf } from "./BottleShelf";
-import { MinusIcon, PlusIcon } from "../icons";
 
-const QUICK = [1, 3, 5, 7, 10];
 const MAX = 99;
 const FIELD_ORDER: Array<keyof BuyerFields> = ["customerName", "customerPhone", "deliveryAddress"];
 
 type Props = {
-  product: PublicProduct;
+  /** Ukuran yang dijual, paling sedikit satu masih ada stoknya. */
+  products: PublicProduct[];
   /** Toko punya nomor WhatsApp: pesanan antar dikonfirmasi lewat WhatsApp (ongkir dibicarakan di chat). */
   shopHasWhatsapp: boolean;
   action: (prev: OrderFormState, formData: FormData) => Promise<OrderFormState>;
 };
 
 /** Form pemesanan pembeli. Kasir memakai components/OrderForm.tsx. */
-export function BuyerOrderForm({ product, shopHasWhatsapp, action }: Props) {
-  const maxQty = Math.max(1, Math.min(MAX, product.stock));
-  const [qty, setQty] = useState(1);
+export function BuyerOrderForm({ products, shopHasWhatsapp, action }: Props) {
+  const [cart, setCart] = useState(() => startCart((products.find((p) => p.available) ?? products[0]).id));
+  const active = products.find((p) => p.id === cart.activeId) ?? products[0];
+  const qty = quantityOf(cart, active.id);
+  const maxQty = Math.max(1, Math.min(MAX, active.stock));
+  const items = cartItems(cart, products).map(({ product, quantity }) => ({ id: product.id, sizeMl: product.sizeMl, price: product.price, quantity }));
   const [serviceType, setServiceType] = useState<ServiceType>("PICKUP");
   const [payment, setPayment] = useState<"CASH" | "QRIS">("QRIS");
   // Field dikontrol agar tidak terhapus saat server menolak pesanan (React mereset form setelah aksi).
@@ -34,7 +40,7 @@ export function BuyerOrderForm({ product, shopHasWhatsapp, action }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const formRef = useRef<HTMLFormElement>(null);
 
-  const total = product.price * qty;
+  const total = items.reduce((n, i) => n + i.quantity * i.price, 0);
   const delivery = serviceType === "DELIVERY";
   const viaWhatsapp = delivery && shopHasWhatsapp;
 
@@ -79,8 +85,9 @@ export function BuyerOrderForm({ product, shopHasWhatsapp, action }: Props) {
       noValidate
       className="mx-auto w-full max-w-xl px-5 pb-[max(10px,env(safe-area-inset-bottom))] lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 lg:px-10 lg:pb-16"
     >
-      <input type="hidden" name="productId" value={product.id} />
-      <input type="hidden" name="quantity" value={qty} />
+      {items.map((i) => (
+        <input key={i.id} type="hidden" name={qtyField(i.id)} value={i.quantity} />
+      ))}
       {viaWhatsapp && <input type="hidden" name="viaWhatsapp" value="1" />}
 
       <section className="lg:sticky lg:top-6 lg:self-start">
@@ -88,59 +95,32 @@ export function BuyerOrderForm({ product, shopHasWhatsapp, action }: Props) {
           Mau berapa botol?
         </h1>
         <p className="mt-3 text-kulit-muda lg:text-lg">
-          {product.name}
+          {active.name}
           <span className="block">
-            <strong className="font-semibold text-kulit tabular-nums">{formatRupiah(product.price)}</strong> per botol
+            <strong className="font-semibold text-kulit tabular-nums">{formatRupiah(active.price)}</strong> per botol
           </span>
         </p>
-        {product.description && <p className="mt-1 max-w-prose text-base text-kulit-muda">{product.description}</p>}
+        {active.description && <p className="mt-1 max-w-prose text-base text-kulit-muda">{active.description}</p>}
+
+        {products.length > 1 && (
+          <div className="mt-4">
+            <SizePicker products={products} cart={cart} onPick={(id) => setCart((c) => pickSize(c, id))} lockSoldOut />
+          </div>
+        )}
 
         <div className="mt-4">
-          <BottleShelf quantity={qty} />
+          <BottleShelf bottles={expandBottles(items)} />
         </div>
 
         <div role="group" aria-labelledby="judul-jumlah" className="mt-5">
-          <div className="flex items-center justify-center gap-5">
-            <button type="button" aria-label="Kurangi satu botol" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className="tombol kaca h-16 w-16 !p-0">
-              <MinusIcon />
-            </button>
-            <input
-              aria-label="Jumlah botol"
-              inputMode="numeric"
-              autoComplete="off"
-              value={qty}
-              onFocus={(e) => e.target.select()}
-              onChange={(e) => {
-                const n = Number(e.target.value.replace(/\D/g, "")) || 1;
-                setQty(Math.min(Math.max(1, n), maxQty));
-              }}
-              className="h-16 w-24 rounded-2xl bg-transparent text-center font-tajam text-6xl font-bold tabular-nums tracking-tight"
-            />
-            <button type="button" aria-label="Tambah satu botol" disabled={qty >= maxQty} onClick={() => setQty((q) => Math.min(maxQty, q + 1))} className="tombol tombol-jeruk h-16 w-16 !p-0">
-              <PlusIcon />
-            </button>
-          </div>
-          {product.stock <= 10 && (
-            <p className="mt-2 text-center text-base font-semibold text-jeruk-tua">
-              {qty >= maxQty ? `Itu semua stok yang ada, ${product.stock} botol.` : `Tinggal ${product.stock} botol.`}
-            </p>
-          )}
-          {maxQty >= 3 && (
-            <div className="mt-4 flex justify-center gap-2">
-              {QUICK.filter((n) => n <= maxQty).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-label={`${n} botol`}
-                  aria-pressed={qty === n}
-                  onClick={() => setQty(n)}
-                  className="h-11 min-w-13 rounded-full px-3 font-semibold tabular-nums ring-1 ring-kulit/20 transition-colors duration-200 aria-pressed:bg-lemon aria-pressed:ring-jeruk-tua/40"
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          )}
+          <QuantityStepper cart={cart} max={maxQty} onChange={(n) => setCart((c) => setQuantity(c, n, maxQty))} label={sizeLabel(active.sizeMl)} minusClass="kaca">
+            {products.length > 1 && <p className="text-center text-base text-kulit-muda">botol {sizeLabel(active.sizeMl)}</p>}
+            {active.stock <= 10 && (
+              <p className="mt-2 text-center text-base font-semibold text-jeruk-tua">
+                {qty >= maxQty ? `Itu semua stok yang ada, ${active.stock} botol.` : `Tinggal ${active.stock} botol.`}
+              </p>
+            )}
+          </QuantityStepper>
         </div>
       </section>
 
@@ -248,7 +228,9 @@ export function BuyerOrderForm({ product, shopHasWhatsapp, action }: Props) {
             {/* Harga mengambil semua sisa ruang. Di layar sempit tombol turun dan mengisi satu baris. */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
               <p aria-live="polite" aria-atomic="true" className="shrink-0 grow-[999] whitespace-nowrap leading-tight">
-                <span className="block text-base text-kulit-muda">{qty} botol</span>
+                <span className={`block text-kulit-muda ${items.length > 1 ? "whitespace-normal text-sm" : "text-base"}`}>
+                  {products.length > 1 ? sizeSummary(items) : `${qty} botol`}
+                </span>
                 <span className="block text-xl font-semibold leading-tight min-[390px]:text-[1.4rem] tabular-nums tracking-tight">{formatRupiah(total)}</span>
                 {delivery && <span className="block text-sm text-kulit-muda">belum ongkir</span>}
               </p>

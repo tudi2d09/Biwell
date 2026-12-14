@@ -5,7 +5,7 @@ import { createTestDb } from "@/db/test-db";
 import type { Db } from "@/db/client";
 import { UserError } from "./errors";
 import { createIngredient } from "./ingredients";
-import { getProduct, setProductStock, updateProduct } from "./product";
+import { getProduct, listProducts, setProductStock, updateProduct } from "./product";
 import {
   cancelOrder,
   confirmWhatsappOrder,
@@ -21,20 +21,23 @@ import { setShopOpen, updateSettings } from "./settings";
 import { saveImage } from "./images";
 
 let db: Db;
+/** Botol 100 ml. */
 let menuId: number;
+/** Botol 250 ml. */
+let besarId: number;
 let input: CreateOrderInput;
 const NOW = new Date("2026-11-17T04:00:00Z"); // 12.00 WITA
 
 async function bottles() {
-  return (await getProduct(db)).stock;
+  return (await getProduct(db, menuId)).stock;
 }
 
 beforeEach(async () => {
   db = await createTestDb();
   const jahe = await createIngredient(db, { name: "Jahe", unit: "gram", stock: 5000, purchasePrice: 40000, purchaseQty: 1000, lowStockThreshold: 1000 });
-  menuId = (await getProduct(db)).id;
+  [, { id: menuId }, { id: besarId }] = await listProducts(db);
   // HPP: 1000 g × Rp40 = Rp40.000 per batch ÷ 30 botol = Rp1.333,33 per botol.
-  await updateProduct(db, {
+  await updateProduct(db, menuId, {
     name: "Ginger Shot",
     imageId: null,
     active: true,
@@ -43,7 +46,7 @@ beforeEach(async () => {
     lowStockThreshold: 5,
     composition: [{ ingredientId: jahe.id, quantity: 1000 }],
   });
-  await setProductStock(db, 50);
+  await setProductStock(db, menuId, 50);
   input = {
     customerName: "Budi",
     note: null,
@@ -75,8 +78,25 @@ describe("membuat pesanan", () => {
     const [o] = await listOrdersForAdmin(db, { date: "2026-11-17" });
     expect(o.id).toBe(id);
     expect(o.total).toBe(30000);
-    expect(o.items).toEqual([{ menuId, menuName: "Ginger Shot", unitPrice: 15000, quantity: 2 }]);
+    expect(o.items).toEqual([{ menuId, menuName: "Ginger Shot 100 ml", sizeMl: 100, unitPrice: 15000, quantity: 2 }]);
     expect(o.status).toBe("MENUNGGU_BAYAR");
+  });
+
+  it("satu pesanan bisa berisi beberapa ukuran: total dan stok dihitung per ukuran", async () => {
+    await updateProduct(db, besarId, { name: "Ginger Shot", imageId: null, active: true, price: 40000, batchYield: 1, lowStockThreshold: 0, composition: [] });
+    await setProductStock(db, besarId, 3);
+    const items = [{ menuId, quantity: 2 }, { menuId: besarId, quantity: 3 }];
+    const { id } = await createOrder(db, { ...input, items }, NOW);
+    const o = await getOrderForAdmin(db, id);
+    expect(o.total).toBe(150000);
+    expect(o.items.map((i) => [i.menuName, i.sizeMl, i.quantity])).toEqual([["Ginger Shot 100 ml", 100, 2], ["Ginger Shot 250 ml", 250, 3]]);
+    await markOrderPaid(db, id, {}, NOW);
+    expect((await listProducts(db)).map((p) => p.stock)).toEqual([0, 48, 0]);
+    await expect(createOrder(db, { ...input, items }, NOW)).rejects.toThrow("Ginger Shot 250 ml sedang habis");
+  });
+
+  it("ukuran yang belum ada harganya ditolak", async () => {
+    await expect(createOrder(db, { ...input, items: [{ menuId: besarId, quantity: 1 }] }, NOW)).rejects.toThrow("250 ml belum diatur");
   });
 
   it("nama dan catatan dirapikan", async () => {
@@ -109,26 +129,26 @@ describe("membuat pesanan", () => {
   });
 
   it("produk nonaktif tidak bisa dipesan pembeli", async () => {
-    const p = await getProduct(db);
-    await updateProduct(db, { ...p, active: false, composition: [] });
+    const p = await getProduct(db, menuId);
+    await updateProduct(db, menuId, { ...p, active: false, composition: [] });
     await expect(createOrder(db, input, NOW)).rejects.toThrow("habis");
   });
 
   it("stok botol habis: pembeli ditolak, kasir tetap bisa", async () => {
-    await setProductStock(db, 0);
+    await setProductStock(db, menuId, 0);
     await expect(createOrder(db, input, NOW)).rejects.toThrow("habis");
     expect((await createOrder(db, { ...input, source: "KASIR" }, NOW)).number).toBe("#001");
   });
 
   it("pembeli tidak bisa memesan melebihi stok botol", async () => {
-    await setProductStock(db, 3);
+    await setProductStock(db, menuId, 3);
     await expect(createOrder(db, { ...input, items: [{ menuId, quantity: 4 }] }, NOW)).rejects.toThrow("tinggal 3 botol");
   });
 
   it("harga belum diatur ditolak", async () => {
-    const p = await getProduct(db);
-    await updateProduct(db, { ...p, price: 0, composition: [] });
-    await expect(createOrder(db, { ...input, source: "KASIR" }, NOW)).rejects.toThrow("Harga produk belum diatur");
+    const p = await getProduct(db, menuId);
+    await updateProduct(db, menuId, { ...p, price: 0, composition: [] });
+    await expect(createOrder(db, { ...input, source: "KASIR" }, NOW)).rejects.toThrow("Harga Ginger Shot 100 ml belum diatur");
   });
 
   it("pesanan antar menyimpan alamat", async () => {
@@ -191,7 +211,7 @@ describe("pembayaran", () => {
 
   it("stok botol tidak cukup saat lunas: tetap lunas, stok minus, ada peringatan", async () => {
     const { id } = await createOrder(db, input, NOW);
-    await setProductStock(db, 1);
+    await setProductStock(db, menuId, 1);
     const res = await markOrderPaid(db, id, {}, NOW);
     expect(res.warnings[0]).toContain("Stok Ginger Shot tercatat minus (-1 botol)");
     expect(await bottles()).toBe(-1);
@@ -236,7 +256,7 @@ describe("pesanan publik", () => {
     expect(o).not.toHaveProperty("publicToken");
     expect(o).not.toHaveProperty("cashReceived");
     expect(o).toMatchObject({ number: "#001", customerName: "Budi", note: "ambil pagi", total: 30000, status: "MENUNGGU_BAYAR", qrisImageUrl: null });
-    expect(o!.items).toEqual([{ name: "Ginger Shot", quantity: 2, unitPrice: 15000 }]);
+    expect(o!.items).toEqual([{ name: "Ginger Shot 100 ml", sizeMl: 100, quantity: 2, unitPrice: 15000 }]);
   });
 
   it("pesanan QRIS menyertakan gambar QRIS toko", async () => {

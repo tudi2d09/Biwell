@@ -1,11 +1,11 @@
 # Biwell Shot
 
-Aplikasi pemesanan dan kasir untuk **Biwell Shot**, ginger shot 65 ml dari Bali. Disalin dan disederhanakan dari aplikasi kasir YANBENJO.
+Aplikasi pemesanan dan kasir untuk **Biwell Shot**, ginger shot dari Bali dalam botol 60, 100, dan 250 ml. Disalin dan disederhanakan dari aplikasi kasir YANBENJO.
 
 - **Pembeli** (web, scan QR) memilih jumlah botol, **ambil di toko** atau **diantar** (dengan alamat), lalu bayar Cash atau QRIS. Nomor pesanan dan statusnya tampil di HP pembeli. Bila nomor WhatsApp toko diisi di Pengaturan, pesanan antar dikonfirmasi lewat WhatsApp (untuk ongkir).
 - **Toko** (`/toko`, wajib login) menerima pesanan, membuat pesanan baru dari perangkat di toko offline, menandai lunas, mencetak struk, serta mengelola harga produk, bahan, riwayat pembayaran, dan laporan.
 
-Saat ini hanya ada **satu produk**, jadi tidak ada halaman menu.
+Produknya satu, dijual dalam **tiga ukuran** (`src/lib/sizes.ts`), jadi tidak ada halaman menu. Tiap ukuran punya harga, resep, dan stok botol sendiri; ukuran tanpa harga belum ditawarkan ke pembeli.
 
 ### Harga Produk (HPP per botol)
 

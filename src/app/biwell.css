@@ -137,6 +137,42 @@
 .pilihan label { position: relative; display: block; min-height: 72px; padding: 12px 14px; border-radius: 19px; cursor: pointer; }
 .pilihan label:has(:focus-visible) { outline: 3px solid var(--color-jeruk-tua); outline-offset: 1px; }
 
+/* ---- ukuran botol ---- */
+.ukuran { display: grid; grid-template-columns: repeat(var(--banyak), minmax(0, 1fr)); gap: 8px; width: 100%; max-width: calc(var(--banyak) * 190px); }
+.ukuran label {
+  position: relative;
+  display: grid;
+  grid-template-rows: 64px auto;
+  justify-items: center;
+  align-items: end;
+  gap: 8px;
+  padding: 12px 6px;
+  border-radius: 20px;
+  background: rgb(255 138 0 / 0.07);
+  box-shadow: inset 0 0 0 1px var(--tepi);
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.ukuran img { width: auto; max-width: none; }
+.ukuran label:has(:checked) { background: linear-gradient(160deg, #ffe35c, var(--color-lemon)); box-shadow: inset 0 0 0 2px var(--color-jeruk-tua); }
+.ukuran label:has(:disabled) { opacity: 0.55; cursor: not-allowed; }
+.ukuran label:has(:focus-visible) { outline: 3px solid var(--color-jeruk-tua); outline-offset: 2px; }
+.ukuran-jumlah {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--color-kulit);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---- isian ---- */
 .isian {
   display: block;
@@ -166,5 +202,6 @@
   .botol-memuat { animation: none; }
 }
 @media (forced-colors: active) {
-  .pilihan label:has(:checked) { outline: 3px solid Highlight; }
+  .pilihan label:has(:checked),
+  .ukuran label:has(:checked) { outline: 3px solid Highlight; }
 }

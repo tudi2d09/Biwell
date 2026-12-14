@@ -76,7 +76,7 @@ export function OrderStatusLive({ token, initial }: { token: string; initial: Pu
         <div className="mt-7 flex items-center gap-7">
           <div className="relative">
             <span aria-hidden className="absolute -inset-x-10 inset-y-0 -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(255_170_40/0.36),transparent)]" />
-            <Bottle level={level} className="h-60 lg:h-96" />
+            <Bottle level={level} sizeMl={order.items[0]?.sizeMl} className="h-60 lg:h-96" />
           </div>
           <div aria-live="polite" className="min-w-0 flex-1">
             {cancelled ? (

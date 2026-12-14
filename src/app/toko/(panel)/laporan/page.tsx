@@ -7,6 +7,7 @@ import { requestDb } from "@/server/request-db";
 import { getDailyReport, getThirtyDayReport, type PeriodReport } from "@/server/reports";
 import { formatDay, wibDate } from "@/lib/dates";
 import { formatRupiah } from "@/lib/money";
+import { sizeLabel } from "@/lib/sizes";
 
 export const metadata = { title: "Laporan — Biwell Shot" };
 
@@ -108,6 +109,30 @@ function Summary({ r }: { r: PeriodReport }) {
           <PaymentSummaryCards summary={r.payments} />
         </div>
       </div>
+
+      {r.sizes.length > 0 && (
+        <table className="w-full text-left lg:col-span-2">
+          <caption className="pb-2 text-left font-semibold">Penjualan per ukuran</caption>
+          <thead className="text-[0.9375rem]">
+            <tr>
+              <th className="py-2 pr-2 font-semibold">Ukuran</th>
+              <th className="py-2 text-right font-semibold">Botol</th>
+              <th className="py-2 pl-2 text-right font-semibold">Pendapatan</th>
+              <th className="py-2 pl-2 text-right font-semibold">Laba kotor</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums max-sm:text-[0.9375rem]">
+            {r.sizes.map((x) => (
+              <tr key={x.menuId} className="border-t border-kulit/12">
+                <td className="py-2.5 pr-2 font-semibold">{x.sizeMl ? sizeLabel(x.sizeMl) : "Lainnya"}</td>
+                <td className="text-right">{x.bottles}</td>
+                <td className="pl-2 text-right">{formatRupiah(x.revenue)}</td>
+                <td className={`pl-2 text-right ${x.profit < 0 ? "text-sambal" : ""}`}>{formatRupiah(x.profit)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       <dl className="grid gap-x-10 gap-y-3 px-1 tabular-nums sm:grid-cols-3 lg:col-span-2">
         {[

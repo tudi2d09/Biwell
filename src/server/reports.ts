@@ -1,16 +1,18 @@
 import { and, desc, gte, inArray, lte } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { orderItems, orders, productions, type PaymentMethod } from "@/db/schema";
+import { menus, orderItems, orders, productions, type PaymentMethod } from "@/db/schema";
 import { addDays } from "@/lib/dates";
 import {
   dailySeries,
   summarizePayments,
   summarizeSales,
   summarizeServices,
+  summarizeSizes,
   type DayRow,
   type PaymentSummary,
   type SalesSummary,
   type ServiceSummary,
+  type SizeRow,
 } from "@/lib/report";
 import { assertUser } from "./errors";
 import { toAdminOrders, type AdminOrder } from "./orders";
@@ -29,6 +31,7 @@ export type PeriodReport = {
   endDate: string;
   orders: number;
   sales: SalesSummary;
+  sizes: SizeRow[];
   payments: PaymentSummary;
   services: ServiceSummary;
   /** Botol diproduksi & biaya bahannya dalam periode ini. */
@@ -46,6 +49,7 @@ async function periodReport(db: Db, startDate: string, endDate: string): Promise
     .select({ bottles: productions.bottles, cost: productions.cost })
     .from(productions)
     .where(and(gte(productions.businessDate, startDate), lte(productions.businessDate, endDate)));
+  const sizeOf = new Map((await db.select({ id: menus.id, sizeMl: menus.sizeMl }).from(menus)).map((m) => [m.id, m.sizeMl]));
   const dates: string[] = [];
   for (let d = startDate; d <= endDate; d = addDays(d, 1)) dates.push(d);
   return {
@@ -53,6 +57,7 @@ async function periodReport(db: Db, startDate: string, endDate: string): Promise
     endDate,
     orders: paid.length,
     sales: summarizeSales(items),
+    sizes: summarizeSizes(items, sizeOf),
     payments: summarizePayments(paid),
     services: summarizeServices(paid, items),
     produced: {

@@ -14,6 +14,7 @@ import { usePrintOnArrival } from "./print-prefs";
 import { formatWaNumber, readyMessage, waLink } from "@/lib/whatsapp";
 import { Bottle } from "@/components/Bottle";
 import { BellIcon, ChevronIcon, PrintIcon, WhatsappIcon } from "@/components/icons";
+import { expandBottles, sizeSummary } from "@/lib/sizes";
 import { BottleRow } from "./BottleRow";
 import { PayDialog } from "./PayDialog";
 
@@ -383,9 +384,9 @@ function Ticket({ order: o, fresh, busy, onSeen, onPay, onCancel, onFinish, onPr
       </p>
 
       <div className="mt-3">
-        <BottleRow quantity={bottlesOf(o)} filled={!waiting} />
+        <BottleRow bottles={expandBottles(o.items)} filled={!waiting} />
       </div>
-      <p className="mt-2 text-[0.9375rem] text-kulit-muda">{o.items.length === 1 ? o.items[0].menuName : o.items.map((i) => `${i.quantity} × ${i.menuName}`).join(", ")}</p>
+      <p className="mt-2 font-semibold tabular-nums">{sizeSummary(o.items)}</p>
 
       {o.deliveryAddress && (
         <p className="mt-2 [overflow-wrap:anywhere]">
@@ -445,7 +446,7 @@ function DoneRow({ order: o, onPrint }: { order: AdminOrder; onPrint: () => void
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{o.customerName}</p>
         <p className="text-[0.9375rem] leading-snug text-kulit-muda">
-          {bottlesOf(o)} botol, {serviceLabel(o.serviceType).toLowerCase()}, {formatWibTime(new Date(o.createdAt))}
+          {sizeSummary(o.items)}, {serviceLabel(o.serviceType).toLowerCase()}, {formatWibTime(new Date(o.createdAt))}
         </p>
         {cancelled && <p className="text-[0.9375rem] font-semibold text-sambal">Dibatalkan</p>}
       </div>

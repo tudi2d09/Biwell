@@ -43,6 +43,18 @@ export function summarizeSales(items: Array<{ quantity: number; unitPrice: numbe
   return { bottles, revenue, cost, profit: revenue - cost };
 }
 
+export type SizeRow = SalesSummary & { menuId: number; sizeMl: number | null };
+
+/** Penjualan per ukuran botol, dari yang terkecil. Ukuran yang tidak terjual tidak ikut. */
+export function summarizeSizes(
+  items: Array<{ menuId: number; quantity: number; unitPrice: number; unitCost: number }>,
+  sizeOf: Map<number, number>,
+): SizeRow[] {
+  return [...new Set(items.map((i) => i.menuId))]
+    .map((menuId) => ({ menuId, sizeMl: sizeOf.get(menuId) ?? null, ...summarizeSales(items.filter((i) => i.menuId === menuId)) }))
+    .sort((a, b) => (a.sizeMl ?? Infinity) - (b.sizeMl ?? Infinity));
+}
+
 export type ServiceSummary = Record<ServiceType, { orders: number; bottles: number }>;
 
 /** Jumlah pesanan & botol per cara terima (ambil di toko / diantar). */

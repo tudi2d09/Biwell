@@ -4,11 +4,8 @@ import { ingredients, menuIngredients, menus, productions, type Menu, type Produ
 import { wibDate } from "@/lib/dates";
 import { formatQuantity } from "@/lib/money";
 import { calculateCost, calculateProfit, type CostBreakdown, type Profit } from "@/lib/pricing";
+import { defaultProductName, nameWithSize, SIZES } from "@/lib/sizes";
 import { assertUser, isFiniteNumber, UserError } from "./errors";
-import { imageUrl } from "./images";
-
-/** Nama bawaan saat aplikasi pertama kali dipakai. Bisa diubah di halaman Harga Produk. */
-export const DEFAULT_PRODUCT_NAME = "Biwell Ginger Shot 65 ml";
 
 export type ProductInput = {
   name: string;
@@ -27,25 +24,34 @@ export type ProductInput = {
 export type AdminProduct = Omit<Menu, "createdAt"> & {
   cost: CostBreakdown;
   profit: Profit;
+  /** Stok menipis. Ukuran yang tidak dijual (tanpa harga atau dinonaktifkan) tidak pernah diperingatkan. */
   isLow: boolean;
 };
 
 export type PublicProduct = {
   id: number;
   name: string;
+  sizeMl: number;
   description: string | null;
-  imageUrl: string | null;
   price: number;
   stock: number;
+  /** Ditawarkan ke pembeli (aktif dan sudah ada harganya), walau stoknya mungkin sedang habis. */
+  onSale: boolean;
   available: boolean;
 };
 
-/** Produk utama (yang pertama dibuat). Dibuat otomatis bila belum ada. */
-async function productRow(db: Db): Promise<Menu> {
-  const [row] = await db.select().from(menus).orderBy(asc(menus.id)).limit(1);
-  if (row) return row;
-  const [created] = await db.insert(menus).values({ name: DEFAULT_PRODUCT_NAME, batchYield: 1 }).returning();
-  return created;
+/** Satu baris per ukuran, dari yang terkecil. Ukuran yang belum ada dibuat otomatis tanpa harga, jadi belum dijual. */
+async function productRows(db: Db): Promise<Menu[]> {
+  const read = () => db.select().from(menus).where(inArray(menus.sizeMl, [...SIZES])).orderBy(asc(menus.sizeMl));
+  const rows = await read();
+  const missing = SIZES.filter((ml) => !rows.some((r) => r.sizeMl === ml));
+  if (missing.length === 0) return rows;
+  // Dua halaman bisa dibuka bersamaan: ukuran yang keburu dibuat dilewati.
+  await db
+    .insert(menus)
+    .values(missing.map((ml) => ({ name: defaultProductName(ml), sizeMl: ml })))
+    .onConflictDoNothing({ target: menus.sizeMl });
+  return read();
 }
 
 async function compositionOf(db: Db, menuId: number) {
@@ -63,28 +69,45 @@ async function compositionOf(db: Db, menuId: number) {
     .orderBy(asc(ingredients.name));
 }
 
-export async function getProduct(db: Db): Promise<AdminProduct> {
-  const row = await productRow(db);
-  const cost = calculateCost(await compositionOf(db, row.id), row.batchYield);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { createdAt, ...rest } = row;
-  return { ...rest, cost, profit: calculateProfit(row.price, cost.hpp), isLow: row.stock <= row.lowStockThreshold };
+export async function listProducts(db: Db): Promise<AdminProduct[]> {
+  const out: AdminProduct[] = [];
+  for (const row of await productRows(db)) {
+    const cost = calculateCost(await compositionOf(db, row.id), row.batchYield);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { createdAt, ...rest } = row;
+    out.push({
+      ...rest,
+      cost,
+      profit: calculateProfit(row.price, cost.hpp),
+      isLow: row.active && row.price > 0 && row.stock <= row.lowStockThreshold,
+    });
+  }
+  return out;
 }
 
-export async function getPublicProduct(db: Db): Promise<PublicProduct> {
-  const p = await getProduct(db);
-  return {
-    id: p.id,
-    name: p.name,
-    description: p.description,
-    imageUrl: imageUrl(p.imageId),
-    price: p.price,
-    stock: p.stock,
-    available: p.active && p.price > 0 && p.stock > 0,
-  };
+export async function getProduct(db: Db, id: number): Promise<AdminProduct> {
+  const product = (await listProducts(db)).find((p) => p.id === id);
+  if (!product) throw new UserError("Produk tidak tersedia, silakan muat ulang halaman");
+  return product;
 }
 
-export async function updateProduct(db: Db, input: ProductInput): Promise<void> {
+export async function listPublicProducts(db: Db): Promise<PublicProduct[]> {
+  return (await listProducts(db)).map((p) => {
+    const onSale = p.active && p.price > 0;
+    return {
+      id: p.id,
+      name: nameWithSize(p.name, p.sizeMl),
+      sizeMl: p.sizeMl,
+      description: p.description,
+      price: p.price,
+      stock: p.stock,
+      onSale,
+      available: onSale && p.stock > 0,
+    };
+  });
+}
+
+export async function updateProduct(db: Db, id: number, input: ProductInput): Promise<void> {
   const name = (input.name ?? "").trim();
   assertUser(name.length > 0 && name.length <= 60, "Nama produk wajib diisi (maks 60 karakter)");
   const description = input.description?.trim() || null;
@@ -103,7 +126,7 @@ export async function updateProduct(db: Db, input: ProductInput): Promise<void> 
     const found = await db.select({ id: ingredients.id }).from(ingredients).where(inArray(ingredients.id, [...ids]));
     assertUser(found.length === ids.size, "Ada bahan yang tidak ditemukan");
   }
-  const row = await productRow(db);
+  const row = await getProduct(db, id);
   await db.transaction(async (tx) => {
     await tx
       .update(menus)
@@ -132,11 +155,12 @@ export async function updateProduct(db: Db, input: ProductInput): Promise<void> 
  */
 export async function recordProduction(
   db: Db,
+  id: number,
   batches: number,
   now: Date = new Date(),
 ): Promise<{ bottles: number; warnings: string[] }> {
   assertUser(isFiniteNumber(batches) && batches > 0 && batches <= 1000, "Jumlah batch harus lebih dari 0");
-  const product = await getProduct(db);
+  const product = await getProduct(db, id);
   assertUser(product.cost.lines.length > 0, "Isi dulu resep bahan per batch di halaman Harga Produk");
   const bottles = Math.round(batches * product.batchYield);
   assertUser(bottles >= 1, "Produksi minimal menghasilkan 1 botol");
@@ -172,14 +196,14 @@ export async function recordProduction(
 }
 
 /** Koreksi stok botol (misalnya setelah hitung ulang, ada yang pecah atau kedaluwarsa). */
-export async function setProductStock(db: Db, stock: number): Promise<void> {
+export async function setProductStock(db: Db, id: number, stock: number): Promise<void> {
   assertUser(Number.isInteger(stock) && stock >= 0, "Stok botol harus angka bulat 0 atau lebih");
-  const row = await productRow(db);
+  const row = await getProduct(db, id);
   await db.update(menus).set({ stock }).where(eq(menus.id, row.id));
 }
 
-export async function listProductions(db: Db, limit = 10): Promise<Production[]> {
-  return db.select().from(productions).orderBy(desc(productions.createdAt), desc(productions.id)).limit(limit);
+export async function listProductions(db: Db, id: number, limit = 10): Promise<Production[]> {
+  return db.select().from(productions).where(eq(productions.menuId, id)).orderBy(desc(productions.createdAt), desc(productions.id)).limit(limit);
 }
 
 /** Data produk untuk membuat pesanan: harga dan HPP saat ini. */
@@ -187,7 +211,6 @@ export async function getProductForOrder(
   db: Db,
   id: number,
 ): Promise<{ name: string; price: number; hpp: number; stock: number; active: boolean }> {
-  const p = await getProduct(db);
-  if (p.id !== id) throw new UserError("Produk tidak tersedia, silakan muat ulang halaman");
-  return { name: p.name, price: p.price, hpp: p.cost.hpp, stock: p.stock, active: p.active };
+  const p = await getProduct(db, id);
+  return { name: nameWithSize(p.name, p.sizeMl), price: p.price, hpp: p.cost.hpp, stock: p.stock, active: p.active };
 }

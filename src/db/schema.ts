@@ -96,12 +96,14 @@ export const ingredients = pgTable("ingredients", {
 });
 
 /**
- * Produk yang dijual. Biwell Shot saat ini punya satu produk (ginger shot 65 ml).
+ * Produk yang dijual: satu baris per ukuran botol (lihat src/lib/sizes.ts).
  * Resep dicatat per batch produksi: HPP per botol = biaya bahan satu batch ÷ botol per batch.
  */
 export const menus = pgTable("menus", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  /** Isi botol dalam ml. Satu ukuran satu produk. */
+  sizeMl: integer("size_ml").notNull().unique(),
   /** Deskripsi singkat untuk pembeli (opsional). */
   description: text("description"),
   imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),

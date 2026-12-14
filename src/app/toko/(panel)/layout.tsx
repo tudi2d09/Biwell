@@ -5,7 +5,8 @@ import { currentAdmin } from "@/server/auth";
 import { requestDb } from "@/server/request-db";
 import { listLowStock } from "@/server/ingredients";
 import { getShopStatus } from "@/server/settings";
-import { getProduct } from "@/server/product";
+import { listProducts } from "@/server/product";
+import { sizeLabel } from "@/lib/sizes";
 import { formatQuantity } from "@/lib/money";
 import { BrandLogo } from "@/components/BrandLogo";
 import { WarningIcon } from "@/components/icons";
@@ -17,10 +18,11 @@ async function Guard({ children }: { children: React.ReactNode }) {
   const admin = await currentAdmin();
   if (!admin) redirect("/toko/login");
   const db = await requestDb();
-  const [low, status, product] = await Promise.all([listLowStock(db), getShopStatus(db, new Date()), getProduct(db)]);
+  const [low, status, products] = await Promise.all([listLowStock(db), getShopStatus(db, new Date()), listProducts(db)]);
+  const lowBottles = products.filter((p) => p.isLow);
   return (
     <>
-      {(!status.isOpen || product.isLow || low.length > 0) && (
+      {(!status.isOpen || lowBottles.length > 0 || low.length > 0) && (
         <div role="status" className="pita">
           {!status.isOpen && (
             <p className="pita-tutup">
@@ -33,12 +35,12 @@ async function Guard({ children }: { children: React.ReactNode }) {
               </span>
             </p>
           )}
-          {product.isLow && (
+          {lowBottles.length > 0 && (
             <p>
               <WarningIcon />
               <span>
-                <strong className="font-semibold">Stok botol tinggal {product.stock}.</strong> Pembeli online tidak bisa memesan bila stok habis.{" "}
-                <Link href="/toko/produk" className="tautan">
+                <strong className="font-semibold">Stok botol menipis: {lowBottles.map((p) => `${sizeLabel(p.sizeMl)} tinggal ${p.stock}`).join(", ")}.</strong> Pembeli online tidak bisa memesan bila stok habis.{" "}
+                <Link href={`/toko/produk?ukuran=${lowBottles[0].sizeMl}`} className="tautan">
                   Catat produksi
                 </Link>
               </span>

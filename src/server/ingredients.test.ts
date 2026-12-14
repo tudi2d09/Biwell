@@ -84,7 +84,7 @@ describe("bahan (stok)", () => {
 
   it("bahan yang masih dipakai menu tidak bisa dihapus", async () => {
     const { id } = await createIngredient(db, ayam);
-    const [menu] = await db.insert(menus).values({ name: "Nasi Ayam" }).returning();
+    const [menu] = await db.insert(menus).values({ name: "Nasi Ayam", sizeMl: 100 }).returning();
     await db.insert(menuIngredients).values({ menuId: menu.id, ingredientId: id, quantity: 300 });
     await expect(deleteIngredient(db, id)).rejects.toThrow("Bahan masih dipakai di resep: Nasi Ayam");
   });
@@ -99,7 +99,7 @@ describe("bahan (stok)", () => {
 describe("ganti satuan", () => {
   it("satuan bahan yang dipakai menu tidak bisa diganti", async () => {
     const { id } = await createIngredient(db, ayam);
-    const [menu] = await db.insert(menus).values({ name: "Nasi Ayam" }).returning();
+    const [menu] = await db.insert(menus).values({ name: "Nasi Ayam", sizeMl: 100 }).returning();
     await db.insert(menuIngredients).values({ menuId: menu.id, ingredientId: id, quantity: 300 });
     await expect(
       updateIngredient(db, id, { name: "Ayam", unit: "kg", purchasePrice: 60, purchaseQty: 1, lowStockThreshold: 2000 }),

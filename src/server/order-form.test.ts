@@ -11,8 +11,9 @@ describe("parseOrderForm", () => {
   it("membaca semua field", () => {
     const r = parseOrderForm(
       fd({
-        productId: "3",
-        quantity: "5",
+        "jumlah-3": "5",
+        "jumlah-4": "0",
+        "jumlah-7": "2",
         customerName: "Budi",
         customerPhone: "0812 3456 7890",
         deliveryAddress: "Jl. Raya Ubud 1",
@@ -22,7 +23,7 @@ describe("parseOrderForm", () => {
       }),
     );
     expect(r).toEqual({
-      items: [{ menuId: 3, quantity: 5 }],
+      items: [{ menuId: 3, quantity: 5 }, { menuId: 7, quantity: 2 }],
       customerName: "Budi",
       customerPhone: "0812 3456 7890",
       viaWhatsapp: false,
@@ -34,7 +35,11 @@ describe("parseOrderForm", () => {
   });
 
   it("jumlah tidak valid menjadi NaN (ditolak oleh createOrder)", () => {
-    expect(parseOrderForm(fd({ productId: "1", quantity: "dua" })).items[0].quantity).toBeNaN();
+    expect(parseOrderForm(fd({ "jumlah-1": "dua" })).items[0].quantity).toBeNaN();
+  });
+
+  it("semua jumlah 0 berarti tanpa item (ditolak oleh createOrder)", () => {
+    expect(parseOrderForm(fd({ "jumlah-1": "0", "jumlah-2": "0" })).items).toEqual([]);
   });
 
   it("menandai pesanan lewat WhatsApp", () => {

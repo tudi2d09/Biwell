@@ -7,10 +7,13 @@ import { ChevronIcon, PlusIcon } from "@/components/icons";
 import { formatDay } from "@/lib/dates";
 import { formatQuantity, formatRupiah } from "@/lib/money";
 import { parseDecimal } from "@/lib/parse";
+import { sizeLabel } from "@/lib/sizes";
 import { Message } from "./Message";
 import { stockLevel } from "./StockMeter";
 
 type Props = {
+  productId: number;
+  sizeMl: number;
   stock: number;
   isLow: boolean;
   lowStockThreshold: number;
@@ -20,7 +23,7 @@ type Props = {
   history: Array<{ id: number; businessDate: string; batches: number; bottles: number; cost: number }>;
 };
 
-export function BottleStock({ stock, isLow, lowStockThreshold, batchYield, batchCost, hasRecipe, history }: Props) {
+export function BottleStock({ productId, sizeMl, stock, isLow, lowStockThreshold, batchYield, batchCost, hasRecipe, history }: Props) {
   const [prodState, prodAction, prodPending] = useActionState(addProduction, {});
   const [fixState, fixAction, fixPending] = useActionState(correctStock, {});
   const [batches, setBatches] = useState("1");
@@ -38,12 +41,12 @@ export function BottleStock({ stock, isLow, lowStockThreshold, batchYield, batch
     <section aria-labelledby="judul-stok" className="panel panel-isi grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-7 sm:gap-x-10">
       {/* Isi botol mengikuti stok. Garis putus-putus menandai batas peringatan. */}
       <div aria-hidden className="stok-botol max-sm:!w-[68px] sm:row-span-2">
-        <Bottle level={stockLevel(stock, lowStockThreshold)} />
+        <Bottle level={stockLevel(stock, lowStockThreshold)} sizeMl={sizeMl} />
         {lowStockThreshold > 0 && <span className="stok-batas" style={{ top: `${96 - stockLevel(lowStockThreshold, lowStockThreshold) * 72}%` }} />}
       </div>
 
       <div className="max-sm:self-center">
-        <h2 id="judul-stok">Stok botol siap jual</h2>
+        <h2 id="judul-stok">Stok botol {sizeLabel(sizeMl)} siap jual</h2>
         <p className={`mt-1 font-tajam text-6xl font-bold leading-none tabular-nums tracking-tight sm:text-7xl ${isLow ? "text-sambal" : ""}`}>{stock}</p>
       </div>
 
@@ -55,6 +58,7 @@ export function BottleStock({ stock, isLow, lowStockThreshold, batchYield, batch
 
         {hasRecipe ? (
           <form action={prodAction} className="mt-5 flex flex-wrap items-end gap-2.5">
+            <input type="hidden" name="productId" value={productId} />
             <label>
               <span className="font-semibold">Produksi (batch)</span>
               <input name="batches" inputMode="decimal" autoComplete="off" value={batches} onChange={(e) => setBatches(e.target.value)} className="isian w-28 text-right text-xl font-semibold tabular-nums" />
@@ -75,6 +79,7 @@ export function BottleStock({ stock, isLow, lowStockThreshold, batchYield, batch
 
         {fixing ? (
           <form action={fixAction} className="muncul mt-3 flex flex-wrap items-end gap-2.5 border-t border-kulit/12 pt-4">
+            <input type="hidden" name="productId" value={productId} />
             <label>
               <span className="font-semibold">Jumlah botol sebenarnya</span>
               <input
