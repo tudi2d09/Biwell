@@ -363,6 +363,23 @@ describe("pesan lewat WhatsApp", () => {
     await expect(confirmWhatsappOrder(db, "token-salah-tidak-ada-123", NOW)).rejects.toThrow("Pesanan tidak ditemukan");
   });
 
+  it("papan memuat pesanan hari sebelumnya yang belum beres, dan yang dilunasi hari ini", async () => {
+    const KEMARIN = new Date("2026-11-16T04:00:00Z");
+    const lama = await createOrder(db, { ...input, customerName: "Lama" }, KEMARIN);
+    const batal = await createOrder(db, { ...input, customerName: "Batal" }, KEMARIN);
+    await cancelOrder(db, batal.id);
+    const selesai = await createOrder(db, { ...input, customerName: "Selesai" }, KEMARIN);
+    await markOrderPaid(db, selesai.id, {}, KEMARIN);
+    await markOrderDone(db, selesai.id);
+    const names = async () => (await listOrdersForAdmin(db, { date: "2026-11-17" })).map((o) => o.customerName);
+    expect(await names()).toEqual(["Lama"]);
+
+    await markOrderPaid(db, lama.id, {}, NOW);
+    await markOrderDone(db, lama.id);
+    expect(await listOrdersForAdmin(db, { date: "2026-11-17" })).toMatchObject([{ customerName: "Lama", status: "SELESAI", businessDate: "2026-11-16" }]);
+    expect(await listOrdersForAdmin(db, { date: "2026-11-18" })).toEqual([]);
+  });
+
   it("pesanan biasa langsung muncul tanpa konfirmasi", async () => {
     await createOrder(db, input, NOW);
     expect(await listOrdersForAdmin(db, { date: "2026-11-17" })).toHaveLength(1);

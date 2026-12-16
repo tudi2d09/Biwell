@@ -308,7 +308,7 @@ export function OrderBoard({ initial, date: initialDate, settings, shopToggle }:
             ) : tab === "LAINNYA" ? (
               <ul className="divide-y divide-kulit/12">
                 {visible.map((o) => (
-                  <DoneRow key={o.id} order={o} onPrint={() => printReceipt(o, settings)} />
+                  <DoneRow key={o.id} order={o} today={date} onPrint={() => printReceipt(o, settings)} />
                 ))}
               </ul>
             ) : (
@@ -323,6 +323,7 @@ export function OrderBoard({ initial, date: initialDate, settings, shopToggle }:
                     <Ticket
                       key={o.id}
                       order={o}
+                      today={date}
                       fresh={fresh.has(o.id)}
                       busy={busy}
                       onSeen={() => setFresh((p) => new Set([...p].filter((x) => x !== o.id)))}
@@ -357,6 +358,8 @@ export function OrderBoard({ initial, date: initialDate, settings, shopToggle }:
 
 type TicketProps = {
   order: AdminOrder;
+  /** Tanggal papan (WITA). */
+  today: string;
   fresh: boolean;
   busy: boolean;
   onSeen: () => void;
@@ -366,15 +369,28 @@ type TicketProps = {
   onPrint: () => void;
 };
 
+/** Jam pesanan; pesanan dari hari sebelumnya diberi tanggal karena nomornya mulai dari #001 lagi tiap hari. */
+function OrderTime({ order: o, today }: { order: AdminOrder; today: string }) {
+  const time = formatWibTime(new Date(o.createdAt));
+  if (o.businessDate === today) return <>{time}</>;
+  return (
+    <strong className="font-semibold text-jeruk-tua">
+      {formatDay(o.businessDate, "pendek")}, {time}
+    </strong>
+  );
+}
+
 /** Pesanan yang masih harus dikerjakan. */
-function Ticket({ order: o, fresh, busy, onSeen, onPay, onCancel, onFinish, onPrint }: TicketProps) {
+function Ticket({ order: o, today, fresh, busy, onSeen, onPay, onCancel, onFinish, onPrint }: TicketProps) {
   const waiting = o.status === "MENUNGGU_BAYAR";
   return (
     <li onClick={() => fresh && onSeen()} data-baru={fresh || undefined} className="tiket">
       <div className="flex items-baseline gap-3">
         <span className="tiket-nomor">{o.number}</span>
         <span className="min-w-0 flex-1 truncate text-lg font-semibold">{o.customerName}</span>
-        <span className="tabular-nums text-kulit-muda">{formatWibTime(new Date(o.createdAt))}</span>
+        <span className="whitespace-nowrap tabular-nums text-kulit-muda">
+          <OrderTime order={o} today={today} />
+        </span>
       </div>
       <p className="mt-1 flex flex-wrap gap-x-3 text-[0.9375rem] text-kulit-muda">
         {fresh && <strong className="rounded-full bg-lemon px-2.5 font-semibold text-kulit">Baru</strong>}
@@ -438,7 +454,7 @@ function Ticket({ order: o, fresh, busy, onSeen, onPay, onCancel, onFinish, onPr
 }
 
 /** Pesanan yang sudah selesai atau batal: cukup satu baris. */
-function DoneRow({ order: o, onPrint }: { order: AdminOrder; onPrint: () => void }) {
+function DoneRow({ order: o, today, onPrint }: { order: AdminOrder; today: string; onPrint: () => void }) {
   const cancelled = o.status === "BATAL";
   return (
     <li className="flex items-center gap-3 py-3">
@@ -446,7 +462,7 @@ function DoneRow({ order: o, onPrint }: { order: AdminOrder; onPrint: () => void
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{o.customerName}</p>
         <p className="text-[0.9375rem] leading-snug text-kulit-muda">
-          {sizeSummary(o.items)}, {serviceLabel(o.serviceType).toLowerCase()}, {formatWibTime(new Date(o.createdAt))}
+          {sizeSummary(o.items)}, {serviceLabel(o.serviceType).toLowerCase()}, <OrderTime order={o} today={today} />
         </p>
         {cancelled && <p className="text-[0.9375rem] font-semibold text-sambal">Dibatalkan</p>}
       </div>

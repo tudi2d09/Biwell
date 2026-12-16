@@ -200,9 +200,14 @@ export async function listOrdersForAdmin(
 ): Promise<AdminOrder[]> {
   // Pesanan lewat WhatsApp yang belum dikirim pembeli belum dianggap masuk.
   const visible = or(eq(orders.viaWhatsapp, false), isNotNull(orders.whatsappConfirmedAt));
-  const where = opts.status?.length
-    ? and(eq(orders.businessDate, opts.date), inArray(orders.status, opts.status), visible)
-    : and(eq(orders.businessDate, opts.date), visible);
+  // Papan hari itu: pesanan hari itu, pesanan hari sebelumnya yang belum beres (pembeli biasanya bayar
+  // setelah botol diantar 1-2 hari kemudian), dan pesanan lama yang dilunasi hari itu agar tidak hilang.
+  const onBoard = or(
+    eq(orders.businessDate, opts.date),
+    eq(orders.paidDate, opts.date),
+    and(lt(orders.businessDate, opts.date), inArray(orders.status, ["MENUNGGU_BAYAR", "LUNAS"])),
+  );
+  const where = opts.status?.length ? and(onBoard, inArray(orders.status, opts.status), visible) : and(onBoard, visible);
   const rows = await db.select().from(orders).where(where).orderBy(desc(orders.id));
   return toAdminOrders(db, rows);
 }
