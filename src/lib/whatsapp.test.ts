@@ -63,10 +63,14 @@ describe("pesan WhatsApp", () => {
   });
 
   it("pesan siap untuk ambil di toko", () => {
-    expect(readyMessage(order, "Biwell Shot")).toBe("Halo kak Angky, pesanan #001 di Biwell Shot sudah siap diambil.\nTerima kasih sudah memesan 🙏");
+    expect(readyMessage(order, "Biwell Shot")).toBe(
+      "Halo kak Angky, terima kasih sudah order Biwell Shot 🙏\nSemoga ginger shot-nya bisa dinikmati dan bermanfaat untuk kesehatan kakak. Sehat selalu! 🧡",
+    );
   });
 
-  it("pesan siap untuk pesanan antar", () => {
-    expect(readyMessage({ ...order, serviceType: "DELIVERY" }, "Biwell Shot")).toContain("sudah siap dan segera diantar");
+  it("pesan selesai tanpa nomor pesanan dan tanpa status antar", () => {
+    const text = readyMessage({ ...order, serviceType: "DELIVERY" }, "Biwell Shot");
+    expect(text).not.toContain("#001");
+    expect(text).not.toContain("antar");
   });
 });

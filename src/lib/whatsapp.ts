@@ -54,8 +54,10 @@ export function buyerToShopMessage(order: WaOrder, shopName: string, statusUrl: 
   return lines.join("\n");
 }
 
-/** Pesan dari toko ke pembeli saat pesanan selesai/siap. */
+/** Pesan dari toko ke pembeli saat pesanan selesai: terima kasih, lalu harapan produknya dinikmati dan bermanfaat. */
 export function readyMessage(order: WaOrder, shopName: string): string {
-  const status = order.serviceType === "DELIVERY" ? "sudah siap dan segera diantar" : "sudah siap diambil";
-  return [`Halo kak ${order.customerName}, pesanan ${order.number} di ${shopName} ${status}.`, "Terima kasih sudah memesan 🙏"].join("\n");
+  return [
+    `Halo kak ${order.customerName}, terima kasih sudah order ${shopName} 🙏`,
+    "Semoga ginger shot-nya bisa dinikmati dan bermanfaat untuk kesehatan kakak. Sehat selalu! 🧡",
+  ].join("\n");
 }
