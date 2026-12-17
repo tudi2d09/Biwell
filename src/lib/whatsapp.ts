@@ -57,7 +57,7 @@ export function buyerToShopMessage(order: WaOrder, shopName: string, statusUrl: 
 /** Pesan dari toko ke pembeli saat pesanan selesai: terima kasih, lalu harapan produknya dinikmati dan bermanfaat. */
 export function readyMessage(order: WaOrder, shopName: string): string {
   return [
-    `Halo kak ${order.customerName}, terima kasih sudah order ${shopName} 🙏`,
-    "Semoga ginger shot-nya bisa dinikmati dan bermanfaat untuk kesehatan kakak. Sehat selalu! 🧡",
+    `Halo kak ${order.customerName}, terima kasih sudah order ${shopName}.`,
+    "Semoga ginger shot-nya bisa dinikmati dan bermanfaat untuk kesehatan kakak. Sehat selalu!",
   ].join("\n");
 }

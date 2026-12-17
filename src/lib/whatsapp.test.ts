@@ -64,7 +64,7 @@ describe("pesan WhatsApp", () => {
 
   it("pesan siap untuk ambil di toko", () => {
     expect(readyMessage(order, "Biwell Shot")).toBe(
-      "Halo kak Angky, terima kasih sudah order Biwell Shot 🙏\nSemoga ginger shot-nya bisa dinikmati dan bermanfaat untuk kesehatan kakak. Sehat selalu! 🧡",
+      "Halo kak Angky, terima kasih sudah order Biwell Shot.\nSemoga ginger shot-nya bisa dinikmati dan bermanfaat untuk kesehatan kakak. Sehat selalu!",
     );
   });
 
